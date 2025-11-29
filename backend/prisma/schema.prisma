@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  address       String   @unique
+  reputation    Int      @default(0)
+  createdAt     DateTime @default(now())
+  auctions      Auction[]
+  bids          Bid[]
+}
+
+model Auction {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  onChainId       String   @unique
+  type            String   // "ENGLISH", "DUTCH", "SEALED"
+  
+  creator         User     @relation(fields: [creatorId], references: [id])
+  creatorId       String   @db.ObjectId
+  
+  // Params (Stored as Strings to avoid precision loss)
+  startPrice      String
+  reservePrice    String
+  minIncrement    String
+  startTime       DateTime
+  endTime         DateTime
+  
+  // State
+  status          String   // "ACTIVE", "ENDED", "SETTLED"
+  currentBid      String   @default("0")
+  winnerAddress   String?
+  
+  bids            Bid[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Bid {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  amount    String
+  
+  bidder        User     @relation(fields: [bidderId], references: [id])
+  bidderId      String   @db.ObjectId
+  
+  auction       Auction  @relation(fields: [auctionId], references: [id])
+  auctionId     String   @db.ObjectId
+  
+  isProxy       Boolean  @default(false)
+  timestamp     DateTime @default(now())
+}
