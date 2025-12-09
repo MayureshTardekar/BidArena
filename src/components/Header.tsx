@@ -1,0 +1,104 @@
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { User, LogOut, Plus, Package } from 'lucide-react';
+
+const Header = () => {
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+      <nav className="container mx-auto px-6 py-4 flex items-center justify-between">
+        <div 
+          className="flex items-center space-x-2 cursor-pointer"
+          onClick={() => navigate('/')}
+        >
+          <div className="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center glow-primary">
+            <span className="text-2xl font-bold text-primary-foreground">B</span>
+          </div>
+          <span className="text-2xl font-bold text-gradient-primary">BidArena</span>
+        </div>
+        
+        <div className="hidden md:flex items-center space-x-8">
+          <a href="#features" className="text-foreground/80 hover:text-primary transition-colors">Features</a>
+          <a href="#how-it-works" className="text-foreground/80 hover:text-primary transition-colors">How It Works</a>
+          <button 
+            onClick={() => navigate('/')}
+            className="text-foreground/80 hover:text-primary transition-colors"
+          >
+            Auctions
+          </button>
+        </div>
+        
+        <div className="flex items-center space-x-4">
+          {isAuthenticated ? (
+            <>
+              <Button 
+                onClick={() => navigate('/create-auction')}
+                className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Create Auction
+              </Button>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="flex items-center space-x-2">
+                    <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+                      <User className="h-4 w-4" />
+                    </div>
+                    <span className="hidden md:inline text-foreground">
+                      {user?.username}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => navigate('/my-auctions')}>
+                    <Package className="mr-2 h-4 w-4" />
+                    My Auctions
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <>
+              <Button 
+                variant="ghost" 
+                className="text-foreground hover:text-primary"
+                onClick={() => navigate('/auth')}
+              >
+                Sign In
+              </Button>
+              <Button 
+                className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"
+                onClick={() => navigate('/auth')}
+              >
+                Get Started
+              </Button>
+            </>
+          )}
+        </div>
+      </nav>
+    </header>
+  );
+};
+
+export default Header;
