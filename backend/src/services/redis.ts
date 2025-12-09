@@ -15,15 +15,8 @@ redisClient.on('error', (err) => {
 });
 
 export const connectRedis = async () => {
-    try {
-        if (!redisClient.isOpen) {
-            await redisClient.connect();
-            console.log('✅ Connected to Redis');
-        }
-    } catch (error) {
-        console.warn('⚠️  Redis connection failed - continuing without real-time features');
-        // Don't crash the server if Redis is unavailable
-    }
+    // Skip Redis for now - not needed for demo
+    console.warn('⚠️  Redis connection skipped - continuing without real-time features');
 };
 
 export default redisClient;

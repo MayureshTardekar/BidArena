@@ -1,0 +1,214 @@
+import AuctionCard from '@/components/AuctionCard';
+import Header from '@/components/Header';
+import Hero3DScene from '@/components/Hero3DScene';
+import InfoCard from '@/components/InfoCard';
+import { Button } from '@/components/ui/button';
+import { useAuctions } from '@/hooks/useAuctions';
+import { Activity, TrendingUp, Users, Zap } from 'lucide-react';
+
+const Index = () => {
+  const { data: auctions, isLoading, error } = useAuctions({ status: 'ACTIVE', limit: 50 });
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
+      <Header />
+      
+      {/* Hero Section with 3D Scene */}
+      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+        {/* 3D Background */}
+        <div className="absolute inset-0 z-0">
+          <Hero3DScene />
+        </div>
+        
+        {/* Overlay gradient for better text readability */}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/30 to-background/80 z-10" />
+        
+        {/* Hero Content */}
+        <div className="relative z-20 container mx-auto px-6 pt-24 pb-12">
+          <div className="max-w-4xl mx-auto text-center space-y-8">
+            <div className="inline-block px-4 py-2 bg-card/50 backdrop-blur-sm border border-primary/30 rounded-full text-sm text-primary font-medium animate-float">
+              🏆 Welcome to the Future of Auctions
+            </div>
+            
+            <h1 className="text-6xl md:text-8xl font-bold leading-tight">
+              Win Premium Items in{' '}
+              <span className="text-gradient-primary">Real-Time</span>
+            </h1>
+            
+            <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
+              Experience the thrill of competitive bidding in an immersive 3D environment. 
+              Join thousands of bidders competing for exclusive items.
+            </p>
+            
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+              <Button 
+                size="lg" 
+                className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-lg px-8 py-6 glow-primary hover:opacity-90 transition-opacity"
+              >
+                <Zap className="mr-2 h-5 w-5" />
+                Start Bidding Now
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="border-secondary text-secondary font-semibold text-lg px-8 py-6 hover:bg-secondary/10"
+              >
+                Explore Auctions
+              </Button>
+            </div>
+          </div>
+        </div>
+        
+        {/* Floating Info Cards */}
+        <div className="absolute bottom-12 left-0 right-0 z-20">
+          <div className="container mx-auto px-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-6xl mx-auto">
+              <InfoCard
+                title="Live Auctions"
+                value={auctions?.length || 0}
+                icon={<Activity className="w-6 h-6" />}
+                delay={0}
+              />
+              <InfoCard
+                title="Total Value"
+                value="$2.4M"
+                icon={<TrendingUp className="w-6 h-6" />}
+                delay={0.2}
+              />
+              <InfoCard
+                title="Active Bidders"
+                value="8,934"
+                icon={<Users className="w-6 h-6" />}
+                delay={0.4}
+              />
+              <InfoCard
+                title="Win Rate"
+                value="94%"
+                icon={<Zap className="w-6 h-6" />}
+                delay={0.6}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      {/* Live Auctions Section */}
+      <section className="py-24 bg-background relative z-10">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold mb-4">
+              Live <span className="text-gradient-primary">Auctions</span>
+            </h2>
+            <p className="text-muted-foreground">
+              Bid on exclusive items happening right now.
+            </p>
+          </div>
+
+          {isLoading ? (
+            <div className="text-center py-20">Loading auctions...</div>
+          ) : error ? (
+            <div className="text-center py-20 text-red-500">Error: {error}</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {auctions && auctions.map((auction: any) => (
+                <AuctionCard key={auction.id} auction={auction} />
+              ))}
+              {auctions && auctions.length === 0 && (
+                <div className="col-span-3 text-center py-20 text-muted-foreground">
+                  No active auctions found. Be the first to create one!
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="features" className="py-24 bg-gradient-to-b from-background/80 to-card/30">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">
+              Why Choose <span className="text-gradient-primary">BidArena</span>?
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Experience the most advanced real-time auction platform with cutting-edge features
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-8 hover:border-primary/50 transition-all duration-300 group">
+              <div className="w-14 h-14 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center mb-4 glow-primary">
+                <Zap className="w-7 h-7 text-primary-foreground" />
+              </div>
+              <h3 className="text-2xl font-bold mb-3 group-hover:text-gradient-primary transition-all">Real-Time Bidding</h3>
+              <p className="text-muted-foreground">
+                Lightning-fast bid processing with instant updates. Never miss a beat in the auction action.
+              </p>
+            </div>
+            
+            <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-8 hover:border-secondary/50 transition-all duration-300 group">
+              <div className="w-14 h-14 bg-gradient-to-br from-secondary to-accent rounded-lg flex items-center justify-center mb-4 glow-secondary">
+                <Activity className="w-7 h-7 text-primary-foreground" />
+              </div>
+              <h3 className="text-2xl font-bold mb-3 group-hover:text-gradient-secondary transition-all">Live Analytics</h3>
+              <p className="text-muted-foreground">
+                Track trends, monitor competition, and make data-driven decisions with real-time insights.
+              </p>
+            </div>
+            
+            <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-8 hover:border-primary/50 transition-all duration-300 group">
+              <div className="w-14 h-14 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center mb-4 glow-primary">
+                <Users className="w-7 h-7 text-primary-foreground" />
+              </div>
+              <h3 className="text-2xl font-bold mb-3 group-hover:text-gradient-primary transition-all">Verified Community</h3>
+              <p className="text-muted-foreground">
+                Join a trusted network of verified bidders and sellers. Safe, secure, and transparent.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      {/* CTA Section */}
+      <section className="py-24 bg-gradient-to-r from-primary/10 via-secondary/10 to-accent/10">
+        <div className="container mx-auto px-6">
+          <div className="max-w-4xl mx-auto text-center space-y-8">
+            <h2 className="text-5xl md:text-6xl font-bold">
+              Ready to Win Your Next{' '}
+              <span className="text-gradient-primary">Premium Item</span>?
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Join BidArena today and experience the future of online auctions. 
+              Start bidding in seconds.
+            </p>
+            <Button 
+              size="lg" 
+              className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-xl px-12 py-7 glow-primary hover:opacity-90 transition-opacity"
+            >
+              Create Free Account
+            </Button>
+          </div>
+        </div>
+      </section>
+      
+      {/* Footer */}
+      <footer className="py-12 border-t border-border">
+        <div className="container mx-auto px-6">
+          <div className="flex flex-col md:flex-row items-center justify-between">
+            <div className="flex items-center space-x-2 mb-4 md:mb-0">
+              <div className="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                <span className="text-xl font-bold text-primary-foreground">B</span>
+              </div>
+              <span className="text-xl font-bold text-gradient-primary">BidArena</span>
+            </div>
+            <p className="text-muted-foreground text-sm">
+              © 2024 BidArena. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default Index;

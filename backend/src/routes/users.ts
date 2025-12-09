@@ -1,0 +1,377 @@
+import { Router, Request, Response } from 'express';
+import { PrismaClient } from '@prisma/client';
+import { authenticate } from '../middleware/auth';
+
+const router = Router();
+const prisma = new PrismaClient();
+
+/**
+ * GET /api/users/me/auctions
+ * Get all auctions created by the authenticated user
+ * Protected route - requires authentication
+ */
+router.get('/me/auctions', authenticate, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        // Get all auctions created by this user
+        const auctions = await prisma.auction.findMany({
+            where: {
+                creatorId: userId
+            },
+            include: {
+                creator: {
+                    select: {
+                        id: true,
+                        email: true,
+                        username: true,
+                        name: true,
+                        avatar: true,
+                        reputation: true
+                    }
+                },
+                category: {
+                    select: {
+                        id: true,
+                        name: true,
+                        slug: true,
+                        icon: true
+                    }
+                },
+                _count: {
+                    select: {
+                        bids: true
+                    }
+                }
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+        });
+
+        res.json({ auctions });
+    } catch (error) {
+        console.error('Get my auctions error:', error);
+        res.status(500).json({ error: 'Failed to fetch auctions' });
+    }
+});
+
+/**
+ * GET /api/users/me/bids
+ * Get all auctions where the authenticated user has placed bids
+ * Protected route - requires authentication
+ */
+router.get('/me/bids', authenticate, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        // Get all unique auctions where user has bid
+        const bids = await prisma.bid.findMany({
+            where: {
+                bidderId: userId
+            },
+            include: {
+                auction: {
+                    include: {
+                        creator: {
+                            select: {
+                                id: true,
+                                email: true,
+                                username: true,
+                                name: true,
+                                avatar: true,
+                                reputation: true
+                            }
+                        },
+                        category: {
+                            select: {
+                                id: true,
+                                name: true,
+                                slug: true,
+                                icon: true
+                            }
+                        },
+                        _count: {
+                            select: {
+                                bids: true
+                            }
+                        }
+                    }
+                }
+            },
+            orderBy: {
+                timestamp: 'desc'
+            }
+        });
+
+        // Get unique auctions (user may have multiple bids on same auction)
+        const auctionMap = new Map();
+        bids.forEach(bid => {
+            if (!auctionMap.has(bid.auctionId)) {
+                auctionMap.set(bid.auctionId, bid.auction);
+            }
+        });
+
+        const auctions = Array.from(auctionMap.values());
+
+        res.json({ auctions });
+    } catch (error) {
+        console.error('Get my bids error:', error);
+        res.status(500).json({ error: 'Failed to fetch bids' });
+    }
+});
+
+/**
+ * GET /api/users/me/won
+ * Get all auctions won by the authenticated user
+ * Protected route - requires authentication
+ */
+router.get('/me/won', authenticate, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        // Get all auctions where user is the winner
+        const auctions = await prisma.auction.findMany({
+            where: {
+                winnerId: userId,
+                status: {
+                    in: ['ENDED', 'SETTLED']
+                }
+            },
+            include: {
+                creator: {
+                    select: {
+                        id: true,
+                        email: true,
+                        username: true,
+                        name: true,
+                        avatar: true,
+                        reputation: true
+                    }
+                },
+                category: {
+                    select: {
+                        id: true,
+                        name: true,
+                        slug: true,
+                        icon: true
+                    }
+                },
+                _count: {
+                    select: {
+                        bids: true
+                    }
+                }
+            },
+            orderBy: {
+                endTime: 'desc'
+            }
+        });
+
+        res.json({ auctions });
+    } catch (error) {
+        console.error('Get won auctions error:', error);
+        res.status(500).json({ error: 'Failed to fetch won auctions' });
+    }
+});
+
+/**
+ * GET /api/users/me/watchlist
+ * Get user's watchlist (saved auctions)
+ * Protected route - requires authentication
+ */
+router.get('/me/watchlist', authenticate, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        // Get all auctions in user's watchlist
+        const watchlistItems = await prisma.watchlist.findMany({
+            where: {
+                userId
+            },
+            include: {
+                auction: {
+                    include: {
+                        creator: {
+                            select: {
+                                id: true,
+                                email: true,
+                                username: true,
+                                name: true,
+                                avatar: true,
+                                reputation: true
+                            }
+                        },
+                        category: {
+                            select: {
+                                id: true,
+                                name: true,
+                                slug: true,
+                                icon: true
+                            }
+                        },
+                        _count: {
+                            select: {
+                                bids: true
+                            }
+                        }
+                    }
+                }
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+        });
+
+        const auctions = watchlistItems.map(item => item.auction);
+
+        res.json({ auctions });
+    } catch (error) {
+        console.error('Get watchlist error:', error);
+        res.status(500).json({ error: 'Failed to fetch watchlist' });
+    }
+});
+
+/**
+ * POST /api/users/me/watchlist/:auctionId
+ * Add auction to watchlist
+ * Protected route - requires authentication
+ */
+router.post('/me/watchlist/:auctionId', authenticate, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { auctionId } = req.params;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        // Check if auction exists
+        const auction = await prisma.auction.findUnique({
+            where: { id: auctionId }
+        });
+
+        if (!auction) {
+            return res.status(404).json({ error: 'Auction not found' });
+        }
+
+        // Check if already in watchlist
+        const existing = await prisma.watchlist.findUnique({
+            where: {
+                userId_auctionId: {
+                    userId,
+                    auctionId
+                }
+            }
+        });
+
+        if (existing) {
+            return res.status(400).json({ error: 'Auction already in watchlist' });
+        }
+
+        // Add to watchlist
+        const watchlistItem = await prisma.watchlist.create({
+            data: {
+                userId,
+                auctionId
+            },
+            include: {
+                auction: true
+            }
+        });
+
+        res.status(201).json({ 
+            message: 'Added to watchlist',
+            watchlistItem 
+        });
+    } catch (error: any) {
+        console.error('Add to watchlist error:', error);
+        if (error.code === 'P2002') {
+            return res.status(400).json({ error: 'Auction already in watchlist' });
+        }
+        res.status(500).json({ error: 'Failed to add to watchlist' });
+    }
+});
+
+/**
+ * DELETE /api/users/me/watchlist/:auctionId
+ * Remove auction from watchlist
+ * Protected route - requires authentication
+ */
+router.delete('/me/watchlist/:auctionId', authenticate, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { auctionId } = req.params;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        // Remove from watchlist
+        await prisma.watchlist.delete({
+            where: {
+                userId_auctionId: {
+                    userId,
+                    auctionId
+                }
+            }
+        });
+
+        res.json({ message: 'Removed from watchlist' });
+    } catch (error: any) {
+        console.error('Remove from watchlist error:', error);
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'Auction not in watchlist' });
+        }
+        res.status(500).json({ error: 'Failed to remove from watchlist' });
+    }
+});
+
+/**
+ * GET /api/users/me/watchlist/:auctionId
+ * Check if auction is in user's watchlist
+ * Protected route - requires authentication
+ */
+router.get('/me/watchlist/:auctionId', authenticate, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { auctionId } = req.params;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const watchlistItem = await prisma.watchlist.findUnique({
+            where: {
+                userId_auctionId: {
+                    userId,
+                    auctionId
+                }
+            }
+        });
+
+        res.json({ isInWatchlist: !!watchlistItem });
+    } catch (error) {
+        console.error('Check watchlist error:', error);
+        res.status(500).json({ error: 'Failed to check watchlist' });
+    }
+});
+
+export default router;
+
