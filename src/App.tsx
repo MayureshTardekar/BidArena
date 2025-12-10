@@ -12,6 +12,9 @@ import CreateAuction from "./pages/CreateAuction";
 import EditAuction from "./pages/EditAuction";
 import MyAuctions from "./pages/MyAuctions";
 import Watchlist from "./pages/Watchlist";
+import Orders from "./pages/Orders";
+import OrderDetail from "./pages/OrderDetail";
+import Payment from "./pages/Payment";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,38 +33,13 @@ const App = () => (
             <Route path="/auction/:id" element={<AuctionDetail />} />
             
             {/* Protected Routes */}
-            <Route 
-              path="/create-auction" 
-              element={
-                <ProtectedRoute>
-                  <CreateAuction />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/edit-auction/:id" 
-              element={
-                <ProtectedRoute>
-                  <EditAuction />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/my-auctions" 
-              element={
-                <ProtectedRoute>
-                  <MyAuctions />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/watchlist" 
-              element={
-                <ProtectedRoute>
-                  <Watchlist />
-                </ProtectedRoute>
-              } 
-            />
+            <Route path="/create-auction" element={<ProtectedRoute><CreateAuction /></ProtectedRoute>} />
+            <Route path="/edit-auction/:id" element={<ProtectedRoute><EditAuction /></ProtectedRoute>} />
+            <Route path="/my-auctions" element={<ProtectedRoute><MyAuctions /></ProtectedRoute>} />
+            <Route path="/watchlist" element={<ProtectedRoute><Watchlist /></ProtectedRoute>} />
+            <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+            <Route path="/orders/:id" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
+            <Route path="/payment/:orderId" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
             
             {/* 404 Route */}
             <Route path="*" element={<NotFound />} />
