@@ -233,3 +233,187 @@ export async function removeFromWatchlist(auctionId: string) {
   }
   return res.json();
 }
+
+// ============================================================================
+// ORDERS API
+// ============================================================================
+
+/**
+ * Fetch user's orders (as buyer or seller)
+ */
+export async function fetchOrders(role?: 'buyer' | 'seller' | 'all', status?: string) {
+  const params = new URLSearchParams();
+  if (role) params.append('role', role);
+  if (status) params.append('status', status);
+  
+  const res = await fetch(`${API_URL}/orders?${params.toString()}`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to fetch orders');
+  return res.json();
+}
+
+/**
+ * Fetch single order details
+ */
+export async function fetchOrderById(orderId: string) {
+  const res = await fetch(`${API_URL}/orders/${orderId}`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to fetch order');
+  return res.json();
+}
+
+/**
+ * Update order status
+ */
+export async function updateOrderStatus(orderId: string, status: string, trackingNumber?: string) {
+  const res = await fetch(`${API_URL}/orders/${orderId}/status`, {
+    method: 'PUT',
+    headers: { 
+      'Content-Type': 'application/json',
+      ...authHeaders() 
+    },
+    body: JSON.stringify({ status, trackingNumber })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to update order status');
+  }
+  return res.json();
+}
+
+/**
+ * Update shipping address
+ */
+export async function updateShippingAddress(orderId: string, data: {
+  shippingAddress?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingZipCode?: string;
+  shippingCountry?: string;
+}) {
+  const res = await fetch(`${API_URL}/orders/${orderId}/shipping`, {
+    method: 'PUT',
+    headers: { 
+      'Content-Type': 'application/json',
+      ...authHeaders() 
+    },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to update shipping');
+  }
+  return res.json();
+}
+
+// ============================================================================
+// PAYMENTS API
+// ============================================================================
+
+/**
+ * Create payment intent for an order
+ */
+export async function createPayment(orderId: string) {
+  const res = await fetch(`${API_URL}/payments/create`, {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json',
+      ...authHeaders() 
+    },
+    body: JSON.stringify({ orderId })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to create payment');
+  }
+  return res.json();
+}
+
+/**
+ * Verify and process payment
+ */
+export async function verifyPayment(orderId: string, paymentIntentId: string, cardLast4?: string) {
+  const res = await fetch(`${API_URL}/payments/verify`, {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json',
+      ...authHeaders() 
+    },
+    body: JSON.stringify({ orderId, paymentIntentId, cardLast4 })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to process payment');
+  }
+  return res.json();
+}
+
+/**
+ * Get payment status for an order
+ */
+export async function getPaymentStatus(orderId: string) {
+  const res = await fetch(`${API_URL}/payments/${orderId}`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to get payment status');
+  return res.json();
+}
+
+/**
+ * Get invoice for an order
+ */
+export async function getInvoice(orderId: string) {
+  const res = await fetch(`${API_URL}/payments/${orderId}/invoice`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to get invoice');
+  }
+  return res.json();
+}
+
+// ============================================================================
+// REVIEWS API
+// ============================================================================
+
+/**
+ * Create a review for an order
+ */
+export async function createReview(orderId: string, rating: number, comment?: string) {
+  const res = await fetch(`${API_URL}/reviews`, {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json',
+      ...authHeaders() 
+    },
+    body: JSON.stringify({ orderId, rating, comment })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to create review');
+  }
+  return res.json();
+}
+
+/**
+ * Get reviews for a user
+ */
+export async function fetchUserReviews(userId: string) {
+  const res = await fetch(`${API_URL}/reviews/user/${userId}`);
+  if (!res.ok) throw new Error('Failed to fetch reviews');
+  return res.json();
+}
+
+/**
+ * Get review for a specific order
+ */
+export async function fetchOrderReview(orderId: string) {
+  const res = await fetch(`${API_URL}/reviews/order/${orderId}`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to fetch review');
+  return res.json();
+}

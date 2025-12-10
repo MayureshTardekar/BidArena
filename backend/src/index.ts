@@ -6,6 +6,9 @@ import authRoutes from './routes/auth';
 import userRoutes from './routes/users';
 import categoryRoutes from './routes/categories';
 import notificationRoutes from './routes/notifications';
+import orderRoutes from './routes/orders';
+import paymentRoutes from './routes/payments';
+import reviewRoutes from './routes/reviews';
 import { connectRedis } from './services/redis';
 import { initializeAuctionStatusJob, stopAuctionStatusJob } from './jobs/updateAuctionStatus';
 
@@ -23,6 +26,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/reviews', reviewRoutes);
 app.use('/api', apiRoutes);
 
 // Health Check
