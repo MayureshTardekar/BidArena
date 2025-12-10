@@ -6,13 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/contexts/AuthContext';
 import { createAuction } from '@/lib/api';
 import { ArrowLeft, ImageIcon } from 'lucide-react';
 
 const CreateAuction = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -27,20 +25,6 @@ const CreateAuction = () => {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  // Redirect if not authenticated
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="container mx-auto px-6 pt-32 pb-12 text-center">
-          <h1 className="text-3xl font-bold mb-4">Login Required</h1>
-          <p className="text-muted-foreground mb-6">You need to sign in to create an auction</p>
-          <Button onClick={() => navigate('/auth')}>Sign In</Button>
-        </div>
-      </div>
-    );
-  }
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};

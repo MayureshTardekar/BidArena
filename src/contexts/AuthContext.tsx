@@ -26,8 +26,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = getToken();
     if (token) {
       getCurrentUser()
-        .then(userData => setUser(userData))
-        .catch(() => removeToken())
+        .then(userData => {
+          // Extract user object if wrapped
+          const user = userData?.user || userData;
+          setUser(user);
+        })
+        .catch(() => {
+          removeToken();
+          setUser(null);
+        })
         .finally(() => setLoading(false));
     } else {
       setLoading(false);
