@@ -23,22 +23,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = getToken();
-    if (token) {
-      getCurrentUser()
-        .then(userData => {
-          // Extract user object if wrapped
-          const user = userData?.user || userData;
+    const checkAuth = async () => {
+      const token = getToken();
+      if (!token) {
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const userData = await getCurrentUser();
+        // Extract user object if wrapped
+        const user = userData?.user || userData;
+        // Only set user if we have valid user data with id
+        if (user && user.id) {
           setUser(user);
-        })
-        .catch(() => {
+        } else {
+          // Invalid user data, clear token
           removeToken();
           setUser(null);
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+        }
+      } catch (error) {
+        // Token invalid or expired, clear it
+        console.log('Auth check failed, clearing token:', error);
+        removeToken();
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkAuth();
   }, []);
 
   const login = async (email: string, password: string) => {

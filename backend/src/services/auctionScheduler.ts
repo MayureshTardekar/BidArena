@@ -119,6 +119,12 @@ async function createOrderForAuction(auction: any, winningBid: any): Promise<voi
             return;
         }
 
+        // Get buyer's address if available
+        const buyer = await prisma.user.findUnique({
+            where: { id: winningBid.bidderId },
+            select: { address: true, city: true, state: true, zipCode: true, country: true }
+        });
+
         // Create order
         const order = await prisma.order.create({
             data: {
@@ -128,11 +134,11 @@ async function createOrderForAuction(auction: any, winningBid: any): Promise<voi
                 amount: winningBid.amount,
                 paymentStatus: 'PENDING',
                 orderStatus: 'PENDING',
-                shippingAddress: '', // Will be updated when buyer provides address
-                shippingCity: null,
-                shippingState: null,
-                shippingZipCode: null,
-                shippingCountry: null
+                shippingAddress: buyer?.address || 'Address to be provided',
+                shippingCity: buyer?.city || null,
+                shippingState: buyer?.state || null,
+                shippingZipCode: buyer?.zipCode || null,
+                shippingCountry: buyer?.country || null
             }
         });
 

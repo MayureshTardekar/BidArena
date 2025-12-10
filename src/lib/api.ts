@@ -234,6 +234,77 @@ export async function removeFromWatchlist(auctionId: string) {
   return res.json();
 }
 
+/**
+ * Check if auction is in watchlist
+ */
+export async function checkWatchlist(auctionId: string) {
+  const res = await fetch(`${API_URL}/users/me/watchlist/check/${auctionId}`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) {
+    // If 401 or 404, return false (not in watchlist)
+    return { isInWatchlist: false };
+  }
+  return res.json();
+}
+
+// ============================================================================
+// NOTIFICATIONS API
+// ============================================================================
+
+/**
+ * Get user's notifications
+ */
+export async function fetchNotifications(unreadOnly?: boolean) {
+  const params = new URLSearchParams();
+  if (unreadOnly) params.append('unreadOnly', 'true');
+  
+  const res = await fetch(`${API_URL}/notifications?${params.toString()}`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to fetch notifications');
+  const data = await res.json();
+  // Calculate unread count
+  const unreadCount = data.notifications?.filter((n: any) => !n.read).length || 0;
+  return { ...data, unreadCount };
+}
+
+/**
+ * Mark notification as read
+ */
+export async function markNotificationRead(notificationId: string) {
+  const res = await fetch(`${API_URL}/notifications/${notificationId}/read`, {
+    method: 'PUT',
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to mark notification as read');
+  return res.json();
+}
+
+/**
+ * Mark all notifications as read
+ */
+export async function markAllNotificationsRead() {
+  const res = await fetch(`${API_URL}/notifications/read-all`, {
+    method: 'PUT',
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to mark all as read');
+  return res.json();
+}
+
+/**
+ * Delete notification
+ */
+export async function deleteNotification(notificationId: string) {
+  const res = await fetch(`${API_URL}/notifications/${notificationId}`, {
+    method: 'DELETE',
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) throw new Error('Failed to delete notification');
+  return res.json();
+}
+
 // ============================================================================
 // ORDERS API
 // ============================================================================

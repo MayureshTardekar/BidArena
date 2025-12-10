@@ -8,16 +8,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { User, LogOut, Plus, Package } from 'lucide-react';
+import { User, LogOut, Plus, Package, ShoppingBag, Heart } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 
 const Header = () => {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, loading, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
     navigate('/');
   };
+
+  // Show authenticated UI ONLY if ALL conditions are met:
+  // 1. Not loading (auth check complete)
+  // 2. User exists with valid id
+  // 3. isAuthenticated flag is true
+  // If ANY condition fails, show unauthenticated UI
+  const showAuthenticated = !loading && !!user && !!user.id && !!user.username && isAuthenticated;
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
@@ -39,12 +47,12 @@ const Header = () => {
             onClick={() => navigate('/')}
             className="text-foreground/80 hover:text-primary transition-colors"
           >
-            Auctions
+            Browse Auctions
           </button>
         </div>
         
         <div className="flex items-center space-x-4">
-          {isAuthenticated ? (
+          {showAuthenticated ? (
             <>
               <Button 
                 onClick={() => navigate('/create-auction')}
@@ -53,6 +61,8 @@ const Header = () => {
                 <Plus className="mr-2 h-4 w-4" />
                 Create Auction
               </Button>
+              
+              <NotificationBell />
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -69,6 +79,14 @@ const Header = () => {
                   <DropdownMenuItem onClick={() => navigate('/my-auctions')}>
                     <Package className="mr-2 h-4 w-4" />
                     My Auctions
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/orders')}>
+                    <ShoppingBag className="mr-2 h-4 w-4" />
+                    Orders
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/watchlist')}>
+                    <Heart className="mr-2 h-4 w-4" />
+                    Watchlist
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-destructive">
@@ -91,7 +109,7 @@ const Header = () => {
                 className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"
                 onClick={() => navigate('/auth')}
               >
-                Get Started
+                Login
               </Button>
             </>
           )}
