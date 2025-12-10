@@ -2,13 +2,17 @@ import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { hashPassword, comparePassword, generateToken } from '../services/auth';
 import { authenticate } from '../middleware/auth';
+import { validate } from '../middleware/validate';
+import { authLimiter } from '../middleware/rateLimit';
+import { asyncHandler } from '../middleware/errorHandler';
+import { registerSchema, loginSchema, updateProfileSchema } from '../validators/auth.validator';
 
 const router = Router();
 const prisma = new PrismaClient();
 
 // POST /api/auth/register
 // Register a new user with email, username, password, and optional profile fields
-router.post('/register', async (req: Request, res: Response) => {
+router.post('/register', authLimiter, validate(registerSchema), asyncHandler(async (req: Request, res: Response) => {
     try {
         const { 
             email, 
@@ -110,10 +114,10 @@ router.post('/register', async (req: Request, res: Response) => {
         console.error('Registration error:', error);
         res.status(500).json({ error: 'Failed to register user' });
     }
-});
+}));
 
 // POST /api/auth/login
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login', authLimiter, validate(loginSchema), asyncHandler(async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body;
 
@@ -160,11 +164,11 @@ router.post('/login', async (req: Request, res: Response) => {
         console.error('Login error:', error);
         res.status(500).json({ error: 'Failed to login' });
     }
-});
+}));
 
 // GET /api/auth/me (Protected route)
 // Get current authenticated user's profile information
-router.get('/me', authenticate, async (req: Request, res: Response) => {
+router.get('/me', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -202,11 +206,11 @@ router.get('/me', authenticate, async (req: Request, res: Response) => {
         console.error('Get user error:', error);
         res.status(500).json({ error: 'Failed to fetch user' });
     }
-});
+}));
 
 // PUT /api/auth/profile (Protected route)
 // Update user profile information
-router.put('/profile', authenticate, async (req: Request, res: Response) => {
+router.put('/profile', authenticate, validate(updateProfileSchema), asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -265,7 +269,7 @@ router.put('/profile', authenticate, async (req: Request, res: Response) => {
         console.error('Update profile error:', error);
         res.status(500).json({ error: 'Failed to update profile' });
     }
-});
+}));
 
 export default router;
 

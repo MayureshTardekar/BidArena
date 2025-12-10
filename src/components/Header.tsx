@@ -22,10 +22,15 @@ const Header = () => {
 
   // Show authenticated UI ONLY if ALL conditions are met:
   // 1. Not loading (auth check complete)
-  // 2. User exists with valid id
+  // 2. User exists with valid id and username
   // 3. isAuthenticated flag is true
-  // If ANY condition fails, show unauthenticated UI
+  // If ANY condition fails, show unauthenticated UI (Sign In + Login buttons)
   const showAuthenticated = !loading && !!user && !!user.id && !!user.username && isAuthenticated;
+  
+  // Force unauthenticated state if loading is false and no user
+  if (!loading && !user) {
+    // Definitely not authenticated
+  }
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">

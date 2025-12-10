@@ -1,9 +1,30 @@
-const API_URL = 'http://localhost:3001/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
-// Token management
-export const getToken = () => localStorage.getItem('token');
-export const setToken = (token: string) => localStorage.setItem('token', token);
-export const removeToken = () => localStorage.removeItem('token');
+// Token management with error handling for restricted contexts
+export const getToken = () => {
+  try {
+    return localStorage.getItem('token');
+  } catch (error) {
+    console.warn('localStorage access denied:', error);
+    return null;
+  }
+};
+
+export const setToken = (token: string) => {
+  try {
+    localStorage.setItem('token', token);
+  } catch (error) {
+    console.warn('localStorage access denied:', error);
+  }
+};
+
+export const removeToken = () => {
+  try {
+    localStorage.removeItem('token');
+  } catch (error) {
+    console.warn('localStorage access denied:', error);
+  }
+};
 
 // Auth headers
 const authHeaders = () => {

@@ -4,9 +4,19 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// JWT Configuration
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+// JWT Configuration - Require secret in production
+const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
+if (!JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production');
+  }
+  console.warn('⚠️  WARNING: JWT_SECRET not set. Using default (INSECURE - only for development)');
+}
+
+// Use a default only in development
+const SECRET_KEY = JWT_SECRET || 'development-secret-key-change-in-production';
 
 export interface TokenPayload {
     userId: string;
@@ -40,10 +50,13 @@ export const comparePassword = async (password: string, hashedPassword: string):
  * @returns JWT token string
  */
 export const generateToken = (payload: TokenPayload): string => {
+    if (!SECRET_KEY) {
+        throw new Error('JWT_SECRET is not configured');
+    }
     // Generate JWT token with expiration
     // expiresIn can be a string (like "7d", "1h") or number (seconds)
-    return jwt.sign(payload, JWT_SECRET as jwt.Secret, {
-        expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any
+    return jwt.sign(payload, SECRET_KEY as jwt.Secret, {
+        expiresIn: JWT_EXPIRES_IN as any
     });
 };
 
@@ -54,8 +67,11 @@ export const generateToken = (payload: TokenPayload): string => {
  * @throws Error if token is invalid or expired
  */
 export const verifyToken = (token: string): TokenPayload => {
+    if (!SECRET_KEY) {
+        throw new Error('JWT_SECRET is not configured');
+    }
     try {
-        return jwt.verify(token, JWT_SECRET as jwt.Secret) as TokenPayload;
+        return jwt.verify(token, SECRET_KEY as jwt.Secret) as TokenPayload;
     } catch (error) {
         throw new Error('Invalid or expired token');
     }

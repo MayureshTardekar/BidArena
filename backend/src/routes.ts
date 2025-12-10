@@ -3,6 +3,10 @@ import { Router, Request, Response } from 'express';
 import { mockAuctions } from './mock-data';
 import { authenticate } from './middleware/auth';
 import { hashPassword } from './services/auth';
+import { validate } from './middleware/validate';
+import { asyncHandler } from './middleware/errorHandler';
+import { createAuctionSchema, updateAuctionSchema, placeBidSchema, getAuctionsSchema } from './validators/auction.validator';
+import { strictLimiter } from './middleware/rateLimit';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -53,7 +57,7 @@ seedIfEmpty();
 
 // GET /auctions
 // Get list of auctions with optional filtering and pagination
-router.get('/auctions', async (req: Request, res: Response) => {
+router.get('/auctions', validate(getAuctionsSchema), asyncHandler(async (req: Request, res: Response) => {
     try {
         const { 
             status, 
@@ -178,11 +182,11 @@ router.get('/auctions', async (req: Request, res: Response) => {
         console.error('Get auctions error:', error);
         res.status(500).json({ error: 'Failed to fetch auctions' });
     }
-});
+}));
 
 // GET /auctions/:id
 // Get detailed information about a specific auction
-router.get('/auctions/:id', async (req: Request, res: Response) => {
+router.get('/auctions/:id', asyncHandler(async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         
@@ -233,11 +237,11 @@ router.get('/auctions/:id', async (req: Request, res: Response) => {
         console.error('Get auction error:', error);
         res.status(500).json({ error: 'Failed to fetch auction' });
     }
-});
+}));
 
 // POST /auctions (Protected route)
 // Create a new auction - requires authentication
-router.post('/auctions', authenticate, async (req: Request, res: Response) => {
+router.post('/auctions', authenticate, validate(createAuctionSchema), asyncHandler(async (req: Request, res: Response) => {
     try {
         const { 
             title, 
@@ -345,11 +349,11 @@ router.post('/auctions', authenticate, async (req: Request, res: Response) => {
         console.error('Create auction error:', error);
         res.status(500).json({ error: 'Failed to create auction' });
     }
-});
+}));
 
 // POST /auctions/:id/bids (Protected route)
 // Place a bid on an auction - requires authentication
-router.post('/auctions/:id/bids', authenticate, async (req: Request, res: Response) => {
+router.post('/auctions/:id/bids', authenticate, strictLimiter, validate(placeBidSchema), asyncHandler(async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const { amount, isAutoBid, maxAmount } = req.body;
@@ -494,11 +498,11 @@ router.post('/auctions/:id/bids', authenticate, async (req: Request, res: Respon
         console.error('Place bid error:', error);
         res.status(500).json({ error: 'Failed to place bid' });
     }
-});
+}));
 
 // GET /auctions/:id/bids
 // Get all bids for a specific auction, ordered by amount (highest first)
-router.get('/auctions/:id/bids', async (req: Request, res: Response) => {
+router.get('/auctions/:id/bids', asyncHandler(async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const { limit = '50', offset = '0' } = req.query;
@@ -558,6 +562,6 @@ router.get('/auctions/:id/bids', async (req: Request, res: Response) => {
         console.error('Get bids error:', error);
         res.status(500).json({ error: 'Failed to fetch bids' });
     }
-});
+}));
 
 export default router;

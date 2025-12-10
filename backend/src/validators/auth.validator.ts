@@ -1,0 +1,46 @@
+import { z } from 'zod';
+
+/**
+ * Validation schemas for authentication endpoints
+ */
+
+export const registerSchema = z.object({
+  body: z.object({
+    email: z.string().email('Invalid email format'),
+    username: z.string()
+      .min(3, 'Username must be at least 3 characters')
+      .max(30, 'Username must be at most 30 characters')
+      .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
+    password: z.string()
+      .min(6, 'Password must be at least 6 characters')
+      .max(100, 'Password must be at most 100 characters'),
+    name: z.string().max(100).optional(),
+    phone: z.string().max(20).optional(),
+    address: z.string().max(200).optional(),
+    city: z.string().max(50).optional(),
+    state: z.string().max(50).optional(),
+    zipCode: z.string().max(10).optional(),
+    country: z.string().max(50).optional()
+  })
+});
+
+export const loginSchema = z.object({
+  body: z.object({
+    email: z.string().email('Invalid email format'),
+    password: z.string().min(1, 'Password is required')
+  })
+});
+
+export const updateProfileSchema = z.object({
+  body: z.object({
+    name: z.string().max(100).optional(),
+    phone: z.string().max(20).optional(),
+    avatar: z.string().url('Invalid avatar URL').optional().or(z.literal('')),
+    address: z.string().max(200).optional(),
+    city: z.string().max(50).optional(),
+    state: z.string().max(50).optional(),
+    zipCode: z.string().max(10).optional(),
+    country: z.string().max(50).optional()
+  })
+});
+

@@ -1,73 +1,226 @@
-# Welcome to your Lovable project
+# 🎯 BidArena - Online Auction Platform
 
-## Project info
+A full-stack auction platform built with React, TypeScript, Express, and MongoDB. Users can create auctions, place bids, manage orders, and track their activity.
 
-**URL**: https://lovable.dev/projects/5a79433e-d2b6-4c35-84d2-917afbaf4bee
+## ✨ Features
 
-## How can I edit this code?
+- 🔐 **Authentication & Authorization** - Secure JWT-based auth with bcrypt password hashing
+- 🏷️ **Auction Management** - Create, edit, and manage auctions with categories
+- 💰 **Bidding System** - Real-time bidding with auto-bid support
+- 📦 **Order Management** - Complete order lifecycle from auction win to delivery
+- 💳 **Payment Processing** - Mock payment gateway integration
+- ⭐ **Reviews & Ratings** - User reputation system with reviews
+- 🔔 **Notifications** - Real-time notifications for bids, wins, and updates
+- 📱 **Responsive Design** - Modern UI with dark theme and gradient accents
+- 🔍 **Search & Filter** - Advanced filtering by category, price, status, and more
 
-There are several ways of editing your application.
+## 🛠️ Tech Stack
 
-**Use Lovable**
+### Frontend
+- **React 18** with TypeScript
+- **Vite** for build tooling
+- **React Router** for navigation
+- **TanStack Query** for data fetching
+- **Shadcn UI** for components
+- **Tailwind CSS** for styling
+- **Zod** for validation
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/5a79433e-d2b6-4c35-84d2-917afbaf4bee) and start prompting.
+### Backend
+- **Node.js** with Express
+- **TypeScript** for type safety
+- **Prisma** as ORM
+- **MongoDB** for database
+- **JWT** for authentication
+- **Bcrypt** for password hashing
+- **Zod** for validation
+- **Helmet** for security
+- **Express Rate Limit** for rate limiting
 
-Changes made via Lovable will be committed automatically to this repo.
+## 📁 Project Structure
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```
+BidArena/
+├── backend/
+│   ├── src/
+│   │   ├── routes/          # API routes
+│   │   ├── middleware/       # Auth, validation, error handling
+│   │   ├── services/         # Business logic
+│   │   ├── validators/       # Zod schemas
+│   │   └── jobs/             # Scheduled tasks
+│   ├── prisma/
+│   │   └── schema.prisma     # Database schema
+│   └── package.json
+├── src/
+│   ├── components/           # React components
+│   ├── pages/                # Page components
+│   ├── contexts/            # React contexts
+│   ├── lib/                  # Utilities & API client
+│   └── hooks/                # Custom hooks
+└── package.json
 ```
 
-**Edit a file directly in GitHub**
+## 🚀 Getting Started
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Prerequisites
 
-**Use GitHub Codespaces**
+- Node.js 18+
+- MongoDB (local or Atlas)
+- npm or yarn
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### Installation
 
-## What technologies are used for this project?
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd BidArena
+   ```
 
-This project is built with:
+2. **Install dependencies**
+   ```bash
+   # Install frontend dependencies
+   npm install
+   
+   # Install backend dependencies
+   cd backend
+   npm install
+   ```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+3. **Set up environment variables**
+   
+   Create `backend/.env`:
+   ```env
+   DATABASE_URL="mongodb://localhost:27017/bidarena"
+   JWT_SECRET="your-secret-key-change-this"
+   JWT_EXPIRES_IN="7d"
+   PORT=3001
+   NODE_ENV=development
+   FRONTEND_URL=http://localhost:8080
+   ```
+   
+   Create `.env` in root:
+   ```env
+   VITE_API_URL=http://localhost:3001/api
+   ```
 
-## How can I deploy this project?
+4. **Set up database**
+   ```bash
+   cd backend
+   npx prisma generate
+   npx prisma db push
+   ```
 
-Simply open [Lovable](https://lovable.dev/projects/5a79433e-d2b6-4c35-84d2-917afbaf4bee) and click on Share -> Publish.
+5. **Start development servers**
+   
+   Backend:
+   ```bash
+   cd backend
+   npm run dev
+   ```
+   
+   Frontend (in new terminal):
+   ```bash
+   npm run dev
+   ```
 
-## Can I connect a custom domain to my Lovable project?
+6. **Open the application**
+   - Frontend: http://localhost:8080
+   - Backend API: http://localhost:3001/api
+   - Health Check: http://localhost:3001/health
 
-Yes, you can!
+## 📚 API Documentation
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+### Authentication
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - Login user
+- `GET /api/auth/me` - Get current user (protected)
+- `PUT /api/auth/profile` - Update profile (protected)
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### Auctions
+- `GET /api/auctions` - List auctions (with filters)
+- `GET /api/auctions/:id` - Get auction details
+- `POST /api/auctions` - Create auction (protected)
+- `POST /api/auctions/:id/bids` - Place bid (protected)
+- `GET /api/auctions/:id/bids` - Get bid history
+
+### Users
+- `GET /api/users/me/auctions` - Get user's auctions (protected)
+- `GET /api/users/me/bids` - Get user's bids (protected)
+- `GET /api/users/me/won` - Get won auctions (protected)
+- `GET /api/users/me/watchlist` - Get watchlist (protected)
+- `POST /api/users/me/watchlist/:auctionId` - Add to watchlist (protected)
+- `DELETE /api/users/me/watchlist/:auctionId` - Remove from watchlist (protected)
+
+### Orders
+- `GET /api/orders` - Get user's orders (protected)
+- `GET /api/orders/:id` - Get order details (protected)
+- `PUT /api/orders/:id/status` - Update order status (protected)
+
+### Payments
+- `POST /api/payments/create` - Create payment intent (protected)
+- `POST /api/payments/verify` - Verify payment (protected)
+
+### Notifications
+- `GET /api/notifications` - Get user notifications (protected)
+- `PUT /api/notifications/:id/read` - Mark as read (protected)
+- `PUT /api/notifications/read-all` - Mark all as read (protected)
+- `DELETE /api/notifications/:id` - Delete notification (protected)
+
+## 🔒 Security Features
+
+- ✅ JWT-based authentication
+- ✅ Password hashing with bcrypt
+- ✅ Rate limiting on all endpoints
+- ✅ CORS protection
+- ✅ Helmet security headers
+- ✅ Input validation with Zod
+- ✅ Centralized error handling
+- ✅ Request logging
+
+## 🧪 Testing
+
+```bash
+# Backend
+cd backend
+npm run build
+npm start
+
+# Frontend
+npm run build
+npm run preview
+```
+
+## 📦 Deployment
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed deployment instructions.
+
+### Quick Deploy to Vercel
+
+1. **Backend:**
+   ```bash
+   cd backend
+   vercel --prod
+   ```
+
+2. **Frontend:**
+   ```bash
+   vercel --prod
+   ```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+## 📝 License
+
+This project is for educational purposes.
+
+## 👨‍💻 Author
+
+Built as a college project for Web Technologies course.
+
+---
+
+**Note:** This is a college project. Payment processing is mocked for demonstration purposes.
