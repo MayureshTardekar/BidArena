@@ -1,17 +1,49 @@
+import { useState, useMemo } from 'react';
 import AuctionCard from '@/components/AuctionCard';
 import Header from '@/components/Header';
 import Hero3DScene from '@/components/Hero3DScene';
 import InfoCard from '@/components/InfoCard';
+import SearchBar from '@/components/SearchBar';
+import CategoryFilter, { categories } from '@/components/CategoryFilter';
 import { Button } from '@/components/ui/button';
 import { useAuctions } from '@/hooks/useAuctions';
 import { useAuth } from '@/contexts/AuthContext';
-import { Activity, TrendingUp, Users, Zap } from 'lucide-react';
+import { Activity, TrendingUp, Users, Zap, Search, SlidersHorizontal } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const Index = () => {
   const { auctions, loading, error } = useAuctions();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  
+  // Search and filter state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
+  // Filter auctions based on search and category
+  const filteredAuctions = useMemo(() => {
+    if (!Array.isArray(auctions)) return [];
+    
+    return auctions.filter((auction: any) => {
+      // Search filter
+      const matchesSearch = searchQuery === '' || 
+        auction.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        auction.description?.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      // Category filter
+      const matchesCategory = selectedCategory === 'all' || 
+        auction.category?.toLowerCase() === selectedCategory.toLowerCase();
+      
+      return matchesSearch && matchesCategory;
+    });
+  }, [auctions, searchQuery, selectedCategory]);
+
+  const activeFiltersCount = (searchQuery ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
@@ -71,7 +103,7 @@ const Index = () => {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-6xl mx-auto">
               <InfoCard
                 title="Live Auctions"
-                value={String(auctions.length || 0)}
+                value={String(filteredAuctions.length || 0)}
                 icon={<Activity className="w-6 h-6" />}
                 delay={0}
               />
@@ -101,13 +133,48 @@ const Index = () => {
       {/* Live Auctions Section */}
       <section id="live-auctions" className="py-24 bg-background relative z-10">
         <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
+          <div className="text-center mb-12">
             <h2 className="text-4xl font-bold mb-4">
               Live <span className="text-gradient-primary">Auctions</span>
             </h2>
             <p className="text-muted-foreground">
               Bid on exclusive items happening right now.
             </p>
+          </div>
+
+          {/* Search and Filters */}
+          <div className="max-w-4xl mx-auto mb-8 space-y-6">
+            <SearchBar 
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search by title or description..."
+            />
+            
+            <div className="flex items-center justify-between gap-4">
+              <CategoryFilter 
+                selected={selectedCategory}
+                onChange={setSelectedCategory}
+              />
+            </div>
+
+            {/* Active filters indicator */}
+            {activeFiltersCount > 0 && (
+              <div className="flex items-center justify-between bg-card/30 border border-border rounded-lg px-4 py-2">
+                <span className="text-sm text-muted-foreground">
+                  <SlidersHorizontal className="w-4 h-4 inline mr-2" />
+                  {filteredAuctions.length} result{filteredAuctions.length !== 1 ? 's' : ''} found
+                  {searchQuery && <span className="ml-2">for "{searchQuery}"</span>}
+                  {selectedCategory !== 'all' && (
+                    <span className="ml-2">
+                      in {categories.find(c => c.id === selectedCategory)?.name}
+                    </span>
+                  )}
+                </span>
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                  Clear all
+                </Button>
+              </div>
+            )}
           </div>
 
           {loading ? (
@@ -118,12 +185,23 @@ const Index = () => {
              </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {Array.isArray(auctions) && auctions.map((auction: any) => (
+              {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
                 <AuctionCard key={auction.id} auction={auction} />
               ))}
-              {(!auctions || auctions.length === 0) && (
-                <div className="col-span-3 text-center py-20 text-muted-foreground">
-                  No active auctions found. Be the first to create one!
+              {filteredAuctions.length === 0 && (
+                <div className="col-span-3 text-center py-20">
+                  <Search className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
+                  <h3 className="text-xl font-semibold mb-2">No auctions found</h3>
+                  <p className="text-muted-foreground mb-4">
+                    {searchQuery || selectedCategory !== 'all' 
+                      ? "Try adjusting your search or filters"
+                      : "Be the first to create one!"}
+                  </p>
+                  {(searchQuery || selectedCategory !== 'all') && (
+                    <Button variant="outline" onClick={clearFilters}>
+                      Clear Filters
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
