@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import WatchlistButton from '@/components/WatchlistButton';
 import { Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -28,6 +29,10 @@ const AuctionCard = ({ auction }: AuctionCardProps) => {
         <div className="absolute top-3 right-3 z-20 bg-background/80 backdrop-blur px-3 py-1 rounded-full text-xs font-medium border border-border flex items-center">
           <Clock className="w-3 h-3 mr-1" />
           {hoursLeft}h {minutesLeft}m
+        </div>
+        {/* Watchlist button */}
+        <div className="absolute top-3 left-3 z-20">
+          <WatchlistButton auctionId={auction.id} size="sm" className="bg-background/80 backdrop-blur" />
         </div>
       </div>
 

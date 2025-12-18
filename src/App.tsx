@@ -15,6 +15,7 @@ import Watchlist from "./pages/Watchlist";
 import Orders from "./pages/Orders";
 import OrderDetail from "./pages/OrderDetail";
 import Payment from "./pages/Payment";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +34,7 @@ const App = () => (
             <Route path="/auction/:id" element={<AuctionDetail />} />
             
             {/* Protected Routes */}
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
             <Route path="/create-auction" element={<ProtectedRoute><CreateAuction /></ProtectedRoute>} />
             <Route path="/edit-auction/:id" element={<ProtectedRoute><EditAuction /></ProtectedRoute>} />
             <Route path="/my-auctions" element={<ProtectedRoute><MyAuctions /></ProtectedRoute>} />
