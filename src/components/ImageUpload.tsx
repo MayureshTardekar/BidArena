@@ -1,6 +1,7 @@
-import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { ImageIcon, Upload, X } from 'lucide-react';
+import { uploadImage } from '@/lib/api';
+import { Upload, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 interface ImageUploadProps {
   value: string;
@@ -20,16 +21,21 @@ const ImageUpload = ({ value, onChange, error }: ImageUploadProps) => {
 
     setIsLoading(true);
     
-    // Convert to base64 for preview (in production, upload to storage)
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      onChange(reader.result as string);
+    try {
+      // Upload to Cloudinary
+      const imageUrl = await uploadImage(file);
+      onChange(imageUrl);
+    } catch (error) {
+      console.error('Upload failed:', error);
+      // Fallback to base64 if upload fails
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        onChange(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } finally {
       setIsLoading(false);
-    };
-    reader.onerror = () => {
-      setIsLoading(false);
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {

@@ -1,18 +1,20 @@
-import { useState, useMemo } from 'react';
 import AuctionCard from '@/components/AuctionCard';
+import CategoryFilter, { categories } from '@/components/CategoryFilter';
 import Header from '@/components/Header';
 import Hero3DScene from '@/components/Hero3DScene';
 import InfoCard from '@/components/InfoCard';
 import SearchBar from '@/components/SearchBar';
-import CategoryFilter, { categories } from '@/components/CategoryFilter';
 import { Button } from '@/components/ui/button';
-import { useAuctions } from '@/hooks/useAuctions';
 import { useAuth } from '@/contexts/AuthContext';
-import { Activity, TrendingUp, Users, Zap, Search, SlidersHorizontal } from 'lucide-react';
+import { useAuctions } from '@/hooks/useAuctions';
+import { useStats } from '@/hooks/useStats';
+import { Activity, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const Index = () => {
   const { auctions, loading, error } = useAuctions();
+  const { data: stats } = useStats();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   
@@ -83,7 +85,7 @@ const Index = () => {
                   <TrendingUp className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">$2.4M</p>
+                  <p className="text-2xl font-bold">{stats?.totalValue || '$0'}</p>
                   <p className="text-xs text-muted-foreground">Total Value</p>
                 </div>
               </div>
@@ -92,7 +94,7 @@ const Index = () => {
                   <Users className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">8,934</p>
+                  <p className="text-2xl font-bold">{stats?.activeBidders || '0'}</p>
                   <p className="text-xs text-muted-foreground">Active Bidders</p>
                 </div>
               </div>
@@ -101,7 +103,7 @@ const Index = () => {
                   <Zap className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">94%</p>
+                  <p className="text-2xl font-bold">{stats?.winRate || '0%'}</p>
                   <p className="text-xs text-muted-foreground">Win Rate</p>
                 </div>
               </div>
@@ -251,19 +253,19 @@ const Index = () => {
               />
               <InfoCard
                 title="Total Value"
-                value="$2.4M"
+                value={stats?.totalValue || '$0'}
                 icon={<TrendingUp className="w-6 h-6" />}
                 delay={0.2}
               />
               <InfoCard
                 title="Active Bidders"
-                value="8,934"
+                value={stats?.activeBidders || '0'}
                 icon={<Users className="w-6 h-6" />}
                 delay={0.4}
               />
               <InfoCard
                 title="Win Rate"
-                value="94%"
+                value={stats?.winRate || '0%'}
                 icon={<Zap className="w-6 h-6" />}
                 delay={0.6}
               />

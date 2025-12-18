@@ -94,7 +94,7 @@ export async function createAuction(data: {
 }) {
   const res = await fetch(`${API_URL}/auctions`, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
       ...authHeaders(),
     },
@@ -108,7 +108,7 @@ export async function createAuction(data: {
 export async function placeBid(auctionId: string, amount: string) {
   const res = await fetch(`${API_URL}/auctions/${auctionId}/bids`, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
       ...authHeaders(),
     },
@@ -147,7 +147,7 @@ export async function updateAuction(auctionId: string, data: {
 }) {
   const res = await fetch(`${API_URL}/auctions/${auctionId}`, {
     method: 'PUT',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
       ...authHeaders(),
     },
@@ -344,7 +344,7 @@ export async function checkWatchlist(auctionId: string) {
 export async function fetchNotifications(unreadOnly?: boolean) {
   const params = new URLSearchParams();
   if (unreadOnly) params.append('unreadOnly', 'true');
-  
+
   const res = await fetch(`${API_URL}/notifications?${params.toString()}`, {
     headers: { ...authHeaders() }
   });
@@ -402,7 +402,7 @@ export async function fetchOrders(role?: 'buyer' | 'seller' | 'all', status?: st
   const params = new URLSearchParams();
   if (role) params.append('role', role);
   if (status) params.append('status', status);
-  
+
   const res = await fetch(`${API_URL}/orders?${params.toString()}`, {
     headers: { ...authHeaders() }
   });
@@ -427,9 +427,9 @@ export async function fetchOrderById(orderId: string) {
 export async function updateOrderStatus(orderId: string, status: string, trackingNumber?: string) {
   const res = await fetch(`${API_URL}/orders/${orderId}/status`, {
     method: 'PUT',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
-      ...authHeaders() 
+      ...authHeaders()
     },
     body: JSON.stringify({ status, trackingNumber })
   });
@@ -452,9 +452,9 @@ export async function updateShippingAddress(orderId: string, data: {
 }) {
   const res = await fetch(`${API_URL}/orders/${orderId}/shipping`, {
     method: 'PUT',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
-      ...authHeaders() 
+      ...authHeaders()
     },
     body: JSON.stringify(data)
   });
@@ -475,9 +475,9 @@ export async function updateShippingAddress(orderId: string, data: {
 export async function createPayment(orderId: string) {
   const res = await fetch(`${API_URL}/payments/create`, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
-      ...authHeaders() 
+      ...authHeaders()
     },
     body: JSON.stringify({ orderId })
   });
@@ -494,9 +494,9 @@ export async function createPayment(orderId: string) {
 export async function verifyPayment(orderId: string, paymentIntentId: string, cardLast4?: string) {
   const res = await fetch(`${API_URL}/payments/verify`, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
-      ...authHeaders() 
+      ...authHeaders()
     },
     body: JSON.stringify({ orderId, paymentIntentId, cardLast4 })
   });
@@ -542,9 +542,9 @@ export async function getInvoice(orderId: string) {
 export async function createReview(orderId: string, rating: number, comment?: string) {
   const res = await fetch(`${API_URL}/reviews`, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
-      ...authHeaders() 
+      ...authHeaders()
     },
     body: JSON.stringify({ orderId, rating, comment })
   });
@@ -582,7 +582,7 @@ export async function fetchLiveAuction(auctionId: string, lastBidId?: string, la
   const params = new URLSearchParams();
   if (lastBidId) params.append('lastBidId', lastBidId);
   if (lastUpdate) params.append('lastUpdate', lastUpdate);
-  
+
   const res = await fetch(`${API_URL}/auctions/${auctionId}/live?${params.toString()}`);
   if (!res.ok) throw new Error('Failed to fetch live auction data');
   return res.json();
@@ -594,16 +594,17 @@ export async function fetchLiveAuction(auctionId: string, lastBidId?: string, la
 export async function uploadImage(file: File) {
   const formData = new FormData();
   formData.append('image', file);
-  
-  const res = await fetch(`${API_URL}/upload/image`, {
+
+  const res = await fetch(`${API_URL}/upload`, {
     method: 'POST',
     headers: { ...authHeaders() },
     body: formData
   });
-  
+
   if (!res.ok) {
     const error = await res.json();
     throw new Error(error.error || 'Failed to upload image');
   }
-  return res.json();
+  const data = await res.json();
+  return data.imageUrl;
 }
