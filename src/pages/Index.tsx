@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import Hero3DScene from '@/components/Hero3DScene';
 import InfoCard from '@/components/InfoCard';
 import SearchBar from '@/components/SearchBar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAuctions } from '@/hooks/useAuctions';
@@ -12,6 +13,82 @@ import { useStats } from '@/hooks/useStats';
 import { Activity, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+// Demo auction data for when backend is unavailable
+const DEMO_AUCTIONS = [
+  {
+    id: 'demo-1',
+    title: 'Vintage Rolex Submariner 1965',
+    description: 'Rare vintage timepiece in excellent condition',
+    currentBid: 12500,
+    startingPrice: 8000,
+    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400',
+    category: 'watches',
+    endTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+    bidCount: 24,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-2',
+    title: 'MacBook Pro M3 Max 16"',
+    description: 'Latest Apple laptop, sealed in box',
+    currentBid: 2800,
+    startingPrice: 2000,
+    imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400',
+    category: 'electronics',
+    endTime: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
+    bidCount: 15,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-3',
+    title: 'Abstract Oil Painting - Ocean Dreams',
+    description: 'Original artwork by contemporary artist',
+    currentBid: 4500,
+    startingPrice: 2500,
+    imageUrl: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400',
+    category: 'art',
+    endTime: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+    bidCount: 31,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-4',
+    title: 'Signed Michael Jordan Jersey',
+    description: 'Authenticated Bulls #23 jersey with COA',
+    currentBid: 8900,
+    startingPrice: 5000,
+    imageUrl: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=400',
+    category: 'sports',
+    endTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+    bidCount: 42,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-5',
+    title: 'First Edition Harry Potter Book',
+    description: 'Rare 1997 UK first edition, mint condition',
+    currentBid: 15000,
+    startingPrice: 10000,
+    imageUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',
+    category: 'collectibles',
+    endTime: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
+    bidCount: 18,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-6',
+    title: 'Herman Miller Eames Lounge Chair',
+    description: 'Classic mid-century modern furniture',
+    currentBid: 3200,
+    startingPrice: 2000,
+    imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400',
+    category: 'furniture',
+    endTime: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
+    bidCount: 9,
+    status: 'ACTIVE'
+  }
+];
 
 const Index = () => {
   const { auctions, loading, error } = useAuctions();
@@ -23,11 +100,15 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
+  // Use demo data when backend is unavailable
+  const isUsingDemoData = error || (!loading && auctions.length === 0);
+  const displayAuctions = isUsingDemoData ? DEMO_AUCTIONS : auctions;
+
   // Filter auctions based on search and category
   const filteredAuctions = useMemo(() => {
-    if (!Array.isArray(auctions)) return [];
+    if (!Array.isArray(displayAuctions)) return [];
     
-    return auctions.filter((auction: any) => {
+    return displayAuctions.filter((auction: any) => {
       // Search filter
       const matchesSearch = searchQuery === '' || 
         auction.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -39,7 +120,7 @@ const Index = () => {
       
       return matchesSearch && matchesCategory;
     });
-  }, [auctions, searchQuery, selectedCategory]);
+  }, [displayAuctions, searchQuery, selectedCategory]);
 
   const activeFiltersCount = (searchQuery ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
 
@@ -150,13 +231,17 @@ const Index = () => {
               )}
             </div>
 
-            {loading ? (
-               <div className="text-center py-20">Loading auctions...</div>
-            ) : error ? (
-               <div className="text-center py-20 text-muted-foreground">
-                 No auctions available. Start the backend server to see live auctions.
-               </div>
-            ) : (
+          {loading ? (
+             <div className="text-center py-20">Loading auctions...</div>
+          ) : (
+            <>
+              {isUsingDemoData && (
+                <div className="flex justify-center mb-6">
+                  <Badge variant="secondary" className="text-sm px-4 py-1">
+                    📋 Showing Demo Data — Connect backend for live auctions
+                  </Badge>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
                   <AuctionCard key={auction.id} auction={auction} />
@@ -182,7 +267,8 @@ const Index = () => {
                   </div>
                 )}
               </div>
-            )}
+            </>
+          )}
           </div>
         </section>
 
@@ -326,15 +412,19 @@ const Index = () => {
 
           {loading ? (
              <div className="text-center py-20">Loading auctions...</div>
-          ) : error ? (
-             <div className="text-center py-20 text-muted-foreground">
-               No auctions available. Start the backend server to see live auctions.
-             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
-                <AuctionCard key={auction.id} auction={auction} />
-              ))}
+            <>
+              {isUsingDemoData && (
+                <div className="flex justify-center mb-6">
+                  <Badge variant="secondary" className="text-sm px-4 py-1">
+                    📋 Showing Demo Data — Connect backend for live auctions
+                  </Badge>
+                </div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
+                  <AuctionCard key={auction.id} auction={auction} />
+                ))}
               {filteredAuctions.length === 0 && (
                 <div className="col-span-3 text-center py-20">
                   <Search className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
@@ -352,6 +442,7 @@ const Index = () => {
                 </div>
               )}
             </div>
+            </>
           )}
         </div>
       </section>
