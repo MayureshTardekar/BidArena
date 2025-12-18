@@ -245,9 +245,9 @@ const Index = () => {
         </div>
         
         {/* Floating Info Cards */}
-        <div className="absolute bottom-12 left-0 right-0 z-20">
+        <div className="absolute bottom-12 left-0 right-0 z-30">
           <div className="container mx-auto px-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-6xl mx-auto bg-background/80 backdrop-blur-sm rounded-2xl p-4">
               <InfoCard
                 title="Live Auctions"
                 value={String(filteredAuctions.length || 0)}
