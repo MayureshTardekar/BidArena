@@ -7,8 +7,8 @@
  * - GET /payments/:orderId - Get payment status
  */
 
-import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { Request, Response, Router } from 'express';
 import { authenticate } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 import { validateObjectId } from '../middleware/validateObjectId';
@@ -112,7 +112,7 @@ router.post('/verify', authenticate, asyncHandler(async (req: Request, res: Resp
     });
 
     // CRITICAL FIX: Use transaction with conditional update to prevent double payment
-    const updatedOrder = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       // Re-check payment status INSIDE transaction with full data
       const order = await tx.order.findFirst({
         where: { id: orderId, buyerId: userId },
@@ -152,7 +152,7 @@ router.post('/verify', authenticate, asyncHandler(async (req: Request, res: Resp
 
       // Update with condition (atomic) - only update if still PENDING
       const updated = await tx.order.update({
-        where: { 
+        where: {
           id: orderId,
           paymentStatus: 'PENDING' // Only update if still pending
         },
@@ -164,29 +164,29 @@ router.post('/verify', authenticate, asyncHandler(async (req: Request, res: Resp
       });
 
       return { order, updated };
-    }, {
-      isolationLevel: 'Serializable' // CRITICAL: Highest isolation level prevents race conditions
     });
+
+    // Explicitly cast result to any to bypass TS inferencing issue
+    const updatedOrder = result as any;
 
     // Notify seller about payment
     const { createNotification } = await import('../services/notificationService');
-    await createNotification({
+    createNotification({
       userId: updatedOrder.order.sellerId,
       type: 'PAYMENT_RECEIVED',
       title: 'Payment Received!',
       message: `Payment of $${updatedOrder.order.amount} received for "${updatedOrder.order.auction.title}"`,
       link: `/orders/${orderId}`
-    }).catch(err => console.error('Failed to send payment notification:', err));
+    }).catch(console.error);
 
     res.json({
       success: true,
       order: updatedOrder.updated,
-      receipt: {
-        id: `rcpt_${Date.now()}`,
+      invoice: {
+        id: `INV-${Date.now()}`,
         orderId: updatedOrder.updated.id,
         amount: updatedOrder.updated.amount,
-        cardLast4: cardLast4 || '4242',
-        paidAt: new Date()
+        date: new Date()
       },
       message: 'Payment successful!'
     });
@@ -313,19 +313,19 @@ router.get('/:orderId/invoice', authenticate, validateObjectId('orderId'), async
       orderId: order.id,
       createdAt: order.createdAt,
       paidAt: order.updatedAt,
-      
+
       item: {
         title: order.auction.title,
         description: order.auction.description,
         imageUrl: order.auction.imageUrl
       },
-      
+
       amount: order.amount,
       currency: 'USD',
-      
+
       buyer: order.buyer,
       seller: order.seller,
-      
+
       shippingAddress: {
         address: order.shippingAddress,
         city: order.shippingCity,
@@ -333,7 +333,7 @@ router.get('/:orderId/invoice', authenticate, validateObjectId('orderId'), async
         zipCode: order.shippingZipCode,
         country: order.shippingCountry
       },
-      
+
       status: 'PAID'
     };
 

@@ -7,8 +7,8 @@
  * - GET /reviews/order/:orderId - Get order review
  */
 
-import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { Request, Response, Router } from 'express';
 import { authenticate } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 import { validateObjectId } from '../middleware/validateObjectId';
@@ -21,107 +21,105 @@ const prisma = new PrismaClient();
  * Create a review for a completed order
  */
 router.post('/', authenticate, asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.user?.userId;
-    const { orderId, rating, comment } = req.body;
+  const userId = req.user?.userId;
+  const { orderId, rating, comment } = req.body;
 
-    if (!userId) {
-      throw new Error('Unauthorized');
+  if (!userId) {
+    throw new Error('Unauthorized');
+  }
+
+  // Validation
+  if (!orderId || !rating) {
+    throw new Error('Order ID and rating are required');
+  }
+
+  if (rating < 1 || rating > 5) {
+    throw new Error('Rating must be between 1 and 5');
+  }
+
+  // CRITICAL FIX: Use transaction to prevent race condition
+  const review = await prisma.$transaction(async (tx) => {
+    // Re-check if review already exists INSIDE transaction
+    const existingReview = await tx.review.findFirst({
+      where: { orderId, reviewerId: userId }
+    });
+
+    if (existingReview) {
+      throw new Error('Review already submitted for this order');
     }
 
-    // Validation
-    if (!orderId || !rating) {
-      throw new Error('Order ID and rating are required');
+    // Re-check order status inside transaction
+    const orderCheck = await tx.order.findFirst({
+      where: { id: orderId, buyerId: userId },
+      include: { seller: true }
+    });
+
+    if (!orderCheck) {
+      throw new Error('Order not found');
     }
 
-    if (rating < 1 || rating > 5) {
-      throw new Error('Rating must be between 1 and 5');
+    if (orderCheck.orderStatus !== 'DELIVERED') {
+      throw new Error('Can only review after order is delivered');
     }
 
-    // CRITICAL FIX: Use transaction to prevent race condition
-    const review = await prisma.$transaction(async (tx) => {
-      // Re-check if review already exists INSIDE transaction
-      const existingReview = await tx.review.findFirst({
-        where: { orderId, reviewerId: userId }
-      });
-
-      if (existingReview) {
-        throw new Error('Review already submitted for this order');
-      }
-
-      // Re-check order status inside transaction
-      const orderCheck = await tx.order.findFirst({
-        where: { id: orderId, buyerId: userId },
-        include: { seller: true }
-      });
-
-      if (!orderCheck) {
-        throw new Error('Order not found');
-      }
-
-      if (orderCheck.orderStatus !== 'DELIVERED') {
-        throw new Error('Can only review after order is delivered');
-      }
-
-      // Create review
-      return await tx.review.create({
-        data: {
-          orderId,
-          reviewerId: userId,
-          revieweeId: orderCheck.sellerId,
-          rating,
-          comment: comment || null
-        },
-        include: {
-          reviewer: {
-            select: {
-              id: true,
-              username: true,
-              name: true,
-              avatar: true
-            }
-          },
-          reviewee: {
-            select: {
-              id: true,
-              username: true,
-              name: true
-            }
+    // Create review
+    return await tx.review.create({
+      data: {
+        orderId,
+        reviewerId: userId,
+        revieweeId: orderCheck.sellerId,
+        rating,
+        comment: comment || null
+      },
+      include: {
+        reviewer: {
+          select: {
+            id: true,
+            username: true,
+            name: true,
+            avatar: true
           }
+        },
+        reviewee: {
+          select: {
+            id: true,
+            username: true,
+            name: true
+          }
+        }
       }
-    }, {
-        isolationLevel: 'Serializable' // CRITICAL: Highest isolation level prevents race conditions
     });
+  });
 
-    // Update seller's reputation based on average rating
-    // Update seller's reputation based on average rating (outside transaction for performance)
-    const allReviews = await prisma.review.findMany({
-      where: { revieweeId: review.revieweeId },
-      select: { rating: true }
-    });
+  // Update seller's reputation based on average rating (outside transaction for performance)
+  const allReviews = await prisma.review.findMany({
+    where: { revieweeId: review.revieweeId },
+    select: { rating: true }
+  });
 
-    const avgRating = allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length;
-    const newReputation = Math.round(avgRating * 20); // 0-100 scale
+  const avgRating = allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length;
+  const newReputation = Math.round(avgRating * 20); // 0-100 scale
 
-    await prisma.user.update({
-      where: { id: review.revieweeId },
-      data: { reputation: newReputation }
-    }).catch(err => console.error('Failed to update reputation:', err));
+  await prisma.user.update({
+    where: { id: review.revieweeId },
+    data: { reputation: newReputation }
+  }).catch(err => console.error('Failed to update reputation:', err));
 
-    // Notify seller about new review
-    const { createNotification } = await import('../services/notificationService');
-    await createNotification({
-      userId: review.revieweeId,
-      type: 'NEW_REVIEW',
-      title: 'New Review Received!',
-      message: `You received a ${rating}-star review: "${comment?.slice(0, 50) || 'No comment'}"`,
-      link: `/orders/${orderId}`
-    }).catch(err => console.error('Failed to send review notification:', err));
+  // Notify seller about new review
+  const { createNotification } = await import('../services/notificationService');
+  await createNotification({
+    userId: review.revieweeId,
+    type: 'NEW_REVIEW',
+    title: 'New Review Received!',
+    message: `You received a ${rating}-star review: "${comment?.slice(0, 50) || 'No comment'}"`,
+    link: `/orders/${orderId}`
+  }).catch(err => console.error('Failed to send review notification:', err));
 
-    res.status(201).json({
-      success: true,
-      review,
-      message: 'Review submitted successfully'
-    });
+  res.status(201).json({
+    success: true,
+    review,
+    message: 'Review submitted successfully'
+  });
 }));
 
 /**

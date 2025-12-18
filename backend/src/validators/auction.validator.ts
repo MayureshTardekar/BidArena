@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Validation schemas for auction endpoints
  */
 
-export const createAuctionSchema = z.object({
+export const createAuctionSchema = {
   body: z.object({
     title: z.string()
       .min(3, 'Title must be at least 3 characters')
@@ -39,9 +39,9 @@ export const createAuctionSchema = z.object({
       .optional(),
     hasReserve: z.boolean().optional().default(false)
   })
-});
+};
 
-export const updateAuctionSchema = z.object({
+export const updateAuctionSchema = {
   params: z.object({
     id: z.string().min(1, 'Auction ID is required')
   }),
@@ -61,9 +61,9 @@ export const updateAuctionSchema = z.object({
       })
       .optional()
   })
-});
+};
 
-export const placeBidSchema = z.object({
+export const placeBidSchema = {
   params: z.object({
     id: z.string().min(1, 'Auction ID is required')
   }),
@@ -79,9 +79,9 @@ export const placeBidSchema = z.object({
       })
       .optional()
   })
-});
+};
 
-export const getAuctionsSchema = z.object({
+export const getAuctionsSchema = {
   query: z.object({
     status: z.enum(['ACTIVE', 'ENDED', 'SETTLED', 'CANCELLED']).optional(),
     categoryId: z.string().optional(),
@@ -94,11 +94,11 @@ export const getAuctionsSchema = z.object({
     sortBy: z.enum(['createdAt', 'endTime', 'currentBid', 'startPrice']).optional(),
     sortOrder: z.enum(['asc', 'desc']).optional()
   })
-});
+};
 
-export const buyNowSchema = z.object({
+export const buyNowSchema = {
   params: z.object({
     id: z.string().min(1, 'Auction ID is required')
   })
-});
+};
 
