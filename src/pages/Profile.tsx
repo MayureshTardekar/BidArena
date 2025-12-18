@@ -287,15 +287,28 @@ const Profile = () => {
               <div>
                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                   <User className="w-5 h-5" />
-                  Account Information
+                  Profile Settings
                 </h3>
+                
+                {/* Profile Photo */}
+                <div className="flex items-center gap-6 mb-6">
+                  <div className="w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center">
+                    <User className="w-10 h-10 text-primary-foreground" />
+                  </div>
+                  <div>
+                    <Button variant="outline" size="sm">
+                      Upload Photo
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-1">JPG, PNG up to 2MB</p>
+                  </div>
+                </div>
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="username">Username</Label>
                     <Input 
                       id="username" 
-                      value={user?.username || ''} 
-                      disabled 
+                      defaultValue={user?.username || ''} 
                       className="mt-1"
                     />
                   </div>
@@ -309,12 +322,16 @@ const Profile = () => {
                     />
                   </div>
                 </div>
+                <Button className="mt-4" size="sm">
+                  Save Changes
+                </Button>
               </div>
 
               <div className="border-t border-border pt-6">
                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                   <Settings className="w-5 h-5" />
                   Preferences
+                  <span className="text-[10px] font-normal text-muted-foreground bg-muted px-1.5 py-0.5 rounded">beta</span>
                 </h3>
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -322,14 +339,14 @@ const Profile = () => {
                       <p className="font-medium">Email Notifications</p>
                       <p className="text-sm text-muted-foreground">Receive emails about bids and auctions</p>
                     </div>
-                    <Button variant="outline" size="sm">Manage</Button>
+                    <Button variant="outline" size="sm" disabled>Manage</Button>
                   </div>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Watchlist Alerts</p>
                       <p className="text-sm text-muted-foreground">Get notified when watched auctions update</p>
                     </div>
-                    <Button variant="outline" size="sm">Configure</Button>
+                    <Button variant="outline" size="sm" disabled>Configure</Button>
                   </div>
                 </div>
               </div>

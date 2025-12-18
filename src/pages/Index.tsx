@@ -54,23 +54,13 @@ const Index = () => {
         {/* Dashboard Header */}
         <section className="pt-24 pb-8 bg-gradient-to-b from-card/30 to-background">
           <div className="container mx-auto px-6">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-4xl font-bold mb-2">
-                  Browse <span className="text-gradient-primary">Auctions</span>
-                </h1>
-                <p className="text-muted-foreground">
-                  Discover and bid on exclusive items from our community
-                </p>
-              </div>
-              <Button 
-                size="lg"
-                className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold glow-primary hover:opacity-90 transition-opacity"
-                onClick={() => navigate('/create-auction')}
-              >
-                <Zap className="mr-2 h-5 w-5" />
-                Create Auction
-              </Button>
+            <div>
+              <h1 className="text-4xl font-bold mb-2">
+                Browse <span className="text-gradient-primary">Auctions</span>
+              </h1>
+              <p className="text-muted-foreground">
+                Discover and bid on exclusive items from our community
+              </p>
             </div>
           </div>
         </section>
