@@ -118,10 +118,10 @@ const Index = () => {
              </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {auctions.map((auction: any) => (
+              {Array.isArray(auctions) && auctions.map((auction: any) => (
                 <AuctionCard key={auction.id} auction={auction} />
               ))}
-              {auctions.length === 0 && (
+              {(!auctions || auctions.length === 0) && (
                 <div className="col-span-3 text-center py-20 text-muted-foreground">
                   No active auctions found. Be the first to create one!
                 </div>
