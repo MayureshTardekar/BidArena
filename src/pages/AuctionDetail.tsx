@@ -1,4 +1,5 @@
 import Header from '@/components/Header';
+import LoginPromptDialog from '@/components/LoginPromptDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { fetchAuctionById, placeBid } from '@/lib/api';
@@ -17,6 +18,7 @@ const AuctionDetail = () => {
   const [loading, setLoading] = useState(true);
   const [bidAmount, setBidAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -33,12 +35,7 @@ const AuctionDetail = () => {
     if (!bidAmount || !id) return;
     
     if (!isAuthenticated) {
-      toast({
-        title: 'Login Required',
-        description: 'Please sign in to place a bid',
-        variant: 'destructive',
-      });
-      navigate('/auth');
+      setShowLoginPrompt(true);
       return;
     }
     
@@ -190,6 +187,13 @@ const AuctionDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* Login Prompt Dialog */}
+      <LoginPromptDialog 
+        open={showLoginPrompt} 
+        onOpenChange={setShowLoginPrompt}
+        action="place a bid"
+      />
     </div>
   );
 };
