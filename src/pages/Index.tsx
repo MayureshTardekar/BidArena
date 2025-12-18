@@ -131,6 +131,87 @@ const Index = () => {
         </div>
       </section>
 
+      {/* How It Works Section */}
+      <section id="how-it-works" className="py-24 bg-card/20">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">
+              How It <span className="text-gradient-primary">Works</span>
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Start bidding in 3 simple steps
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            {/* Step 1 */}
+            <div className="relative text-center">
+              <div className="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-6 text-3xl font-bold text-primary-foreground">
+                1
+              </div>
+              <h3 className="text-2xl font-bold mb-3">Create Account</h3>
+              <p className="text-muted-foreground">
+                Sign up for free in seconds. Just provide your email and create a password to get started.
+              </p>
+              {/* Connector line */}
+              <div className="hidden md:block absolute top-8 left-[60%] w-[80%] h-0.5 bg-gradient-to-r from-primary/50 to-transparent" />
+            </div>
+            
+            {/* Step 2 */}
+            <div className="relative text-center">
+              <div className="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-6 text-3xl font-bold text-primary-foreground">
+                2
+              </div>
+              <h3 className="text-2xl font-bold mb-3">Browse & Bid</h3>
+              <p className="text-muted-foreground">
+                Explore live auctions, find items you love, and place your bids. Outbid the competition!
+              </p>
+              {/* Connector line */}
+              <div className="hidden md:block absolute top-8 left-[60%] w-[80%] h-0.5 bg-gradient-to-r from-primary/50 to-transparent" />
+            </div>
+            
+            {/* Step 3 */}
+            <div className="text-center">
+              <div className="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-6 text-3xl font-bold text-primary-foreground">
+                3
+              </div>
+              <h3 className="text-2xl font-bold mb-3">Win & Receive</h3>
+              <p className="text-muted-foreground">
+                When the auction ends, the highest bidder wins! Complete payment and receive your item.
+              </p>
+            </div>
+          </div>
+
+          {/* Additional Tips */}
+          <div className="mt-16 max-w-4xl mx-auto">
+            <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-8">
+              <h4 className="text-xl font-bold mb-4 flex items-center">
+                <Zap className="w-5 h-5 mr-2 text-primary" />
+                Pro Tips for Winning
+              </h4>
+              <ul className="space-y-3 text-muted-foreground">
+                <li className="flex items-start">
+                  <span className="text-primary mr-2">•</span>
+                  <span><strong className="text-foreground">Watch the clock:</strong> Auctions can heat up in the final minutes. Stay alert!</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="text-primary mr-2">•</span>
+                  <span><strong className="text-foreground">Set your max bid:</strong> Decide your maximum price beforehand to avoid overbidding.</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="text-primary mr-2">•</span>
+                  <span><strong className="text-foreground">Use Buy Now:</strong> Some auctions offer instant purchase - grab items before others bid!</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="text-primary mr-2">•</span>
+                  <span><strong className="text-foreground">Add to Watchlist:</strong> Track auctions you're interested in and get notified of updates.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Features Section */}
       <section id="features" className="py-24 bg-gradient-to-b from-background/80 to-card/30">
         <div className="container mx-auto px-6">
