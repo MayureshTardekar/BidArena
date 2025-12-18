@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { createAuction } from '@/lib/api';
-import { ArrowLeft, ImageIcon } from 'lucide-react';
+import { ArrowLeft, ImageIcon, Clock, DollarSign, TrendingUp } from 'lucide-react';
+import ImageUpload from '@/components/ImageUpload';
 
 const CreateAuction = () => {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ const CreateAuction = () => {
     imageUrl: '',
     startPrice: '',
     reservePrice: '',
-    minIncrement: '',
+    minIncrement: '5',
     duration: '24'
   });
 
@@ -31,15 +32,15 @@ const CreateAuction = () => {
 
     if (!formData.title.trim()) newErrors.title = 'Title is required';
     if (!formData.description.trim()) newErrors.description = 'Description is required';
-    if (!formData.imageUrl.trim()) newErrors.imageUrl = 'Image URL is required';
+    if (!formData.imageUrl) newErrors.imageUrl = 'Image is required';
     
     const startPrice = parseFloat(formData.startPrice);
     const reservePrice = parseFloat(formData.reservePrice);
     const minIncrement = parseFloat(formData.minIncrement);
 
-    if (isNaN(startPrice) || startPrice < 0) newErrors.startPrice = 'Start price must be a positive number';
+    if (isNaN(startPrice) || startPrice < 0) newErrors.startPrice = 'Enter a valid start price';
     if (isNaN(reservePrice) || reservePrice < startPrice) newErrors.reservePrice = 'Reserve price must be greater than start price';
-    if (isNaN(minIncrement) || minIncrement < 1) newErrors.minIncrement = 'Min increment must be at least 1';
+    if (isNaN(minIncrement) || minIncrement < 1) newErrors.minIncrement = 'Min increment must be at least $1';
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -50,8 +51,8 @@ const CreateAuction = () => {
     
     if (!validateForm()) {
       toast({
-        title: "Validation Error",
-        description: "Please fix the errors in the form",
+        title: "Please fix the errors",
+        description: "Some fields need your attention",
         variant: "destructive"
       });
       return;
@@ -70,8 +71,8 @@ const CreateAuction = () => {
       });
 
       toast({
-        title: "Auction Created!",
-        description: "Your auction has been created successfully."
+        title: "🎉 Auction Created!",
+        description: "Your auction is now live."
       });
 
       navigate(`/auction/${auction.id}`);
@@ -96,32 +97,43 @@ const CreateAuction = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
       <Header />
-      <div className="container mx-auto px-6 pt-32 pb-12">
+      <div className="container mx-auto px-6 pt-28 pb-12">
         <Link to="/" className="inline-flex items-center text-muted-foreground hover:text-primary mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Home
+          Back to Auctions
         </Link>
 
-        <h1 className="text-5xl font-bold mb-8">
+        <h1 className="text-4xl md:text-5xl font-bold mb-2">
           Create New <span className="text-gradient-primary">Auction</span>
         </h1>
+        <p className="text-muted-foreground mb-8">List your item and let the bidding begin!</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Form */}
           <Card className="bg-card/50 backdrop-blur-sm border-border">
             <CardHeader>
-              <CardTitle>Auction Details</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <ImageIcon className="w-5 h-5 text-primary" />
+                Item Details
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Image Upload */}
+                <ImageUpload
+                  value={formData.imageUrl}
+                  onChange={(url) => updateField('imageUrl', url)}
+                  error={errors.imageUrl}
+                />
+
                 {/* Title */}
                 <div>
                   <label className="text-sm font-medium mb-2 block">Title *</label>
                   <Input
                     value={formData.title}
                     onChange={(e) => updateField('title', e.target.value)}
-                    placeholder="Enter auction title"
-                    className={errors.title ? 'border-destructive' : ''}
+                    placeholder="e.g., Vintage Watch, iPhone 15 Pro..."
+                    className={`bg-muted/50 ${errors.title ? 'border-destructive' : ''}`}
                   />
                   {errors.title && <p className="text-xs text-destructive mt-1">{errors.title}</p>}
                 </div>
@@ -132,92 +144,116 @@ const CreateAuction = () => {
                   <Textarea
                     value={formData.description}
                     onChange={(e) => updateField('description', e.target.value)}
-                    placeholder="Describe your item"
+                    placeholder="Describe your item in detail - condition, features, what's included..."
                     rows={4}
-                    className={errors.description ? 'border-destructive' : ''}
+                    className={`bg-muted/50 ${errors.description ? 'border-destructive' : ''}`}
                   />
                   {errors.description && <p className="text-xs text-destructive mt-1">{errors.description}</p>}
                 </div>
 
-                {/* Image URL */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Image URL *</label>
-                  <Input
-                    value={formData.imageUrl}
-                    onChange={(e) => updateField('imageUrl', e.target.value)}
-                    placeholder="https://example.com/image.jpg"
-                    className={errors.imageUrl ? 'border-destructive' : ''}
-                  />
-                  {errors.imageUrl && <p className="text-xs text-destructive mt-1">{errors.imageUrl}</p>}
+                {/* Pricing Section */}
+                <div className="pt-4 border-t border-border">
+                  <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                    <DollarSign className="w-4 h-4 text-primary" />
+                    Pricing
+                  </h3>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    {/* Start Price */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Starting Bid *</label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={formData.startPrice}
+                          onChange={(e) => updateField('startPrice', e.target.value)}
+                          placeholder="0.00"
+                          className={`pl-7 bg-muted/50 ${errors.startPrice ? 'border-destructive' : ''}`}
+                        />
+                      </div>
+                      {errors.startPrice && <p className="text-xs text-destructive mt-1">{errors.startPrice}</p>}
+                    </div>
+
+                    {/* Reserve Price */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Reserve Price *</label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={formData.reservePrice}
+                          onChange={(e) => updateField('reservePrice', e.target.value)}
+                          placeholder="0.00"
+                          className={`pl-7 bg-muted/50 ${errors.reservePrice ? 'border-destructive' : ''}`}
+                        />
+                      </div>
+                      {errors.reservePrice && <p className="text-xs text-destructive mt-1">{errors.reservePrice}</p>}
+                    </div>
+                  </div>
+
+                  {/* Min Increment */}
+                  <div className="mt-4">
+                    <label className="text-sm font-medium mb-2 block">Minimum Bid Increment *</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                      <Input
+                        type="number"
+                        step="1"
+                        min="1"
+                        value={formData.minIncrement}
+                        onChange={(e) => updateField('minIncrement', e.target.value)}
+                        placeholder="5"
+                        className={`pl-7 bg-muted/50 ${errors.minIncrement ? 'border-destructive' : ''}`}
+                      />
+                    </div>
+                    {errors.minIncrement && <p className="text-xs text-destructive mt-1">{errors.minIncrement}</p>}
+                  </div>
                 </div>
 
-                {/* Start Price */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Start Price ($) *</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formData.startPrice}
-                    onChange={(e) => updateField('startPrice', e.target.value)}
-                    placeholder="0.00"
-                    className={errors.startPrice ? 'border-destructive' : ''}
-                  />
-                  {errors.startPrice && <p className="text-xs text-destructive mt-1">{errors.startPrice}</p>}
-                </div>
-
-                {/* Reserve Price */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Reserve Price ($) *</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formData.reservePrice}
-                    onChange={(e) => updateField('reservePrice', e.target.value)}
-                    placeholder="0.00"
-                    className={errors.reservePrice ? 'border-destructive' : ''}
-                  />
-                  {errors.reservePrice && <p className="text-xs text-destructive mt-1">{errors.reservePrice}</p>}
-                </div>
-
-                {/* Min Increment */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Min Bid Increment ($) *</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    value={formData.minIncrement}
-                    onChange={(e) => updateField('minIncrement', e.target.value)}
-                    placeholder="1.00"
-                    className={errors.minIncrement ? 'border-destructive' : ''}
-                  />
-                  {errors.minIncrement && <p className="text-xs text-destructive mt-1">{errors.minIncrement}</p>}
-                </div>
-
-                {/* Duration */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Duration *</label>
-                  <select
-                    value={formData.duration}
-                    onChange={(e) => updateField('duration', e.target.value)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <option value="1">1 hour</option>
-                    <option value="3">3 hours</option>
-                    <option value="6">6 hours</option>
-                    <option value="12">12 hours</option>
-                    <option value="24">24 hours</option>
-                  </select>
+                {/* Duration Section */}
+                <div className="pt-4 border-t border-border">
+                  <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-primary" />
+                    Duration
+                  </h3>
+                  
+                  <div className="grid grid-cols-5 gap-2">
+                    {[
+                      { value: '1', label: '1h' },
+                      { value: '3', label: '3h' },
+                      { value: '6', label: '6h' },
+                      { value: '12', label: '12h' },
+                      { value: '24', label: '24h' },
+                    ].map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => updateField('duration', option.value)}
+                        className={`
+                          py-3 rounded-lg border text-sm font-medium transition-all
+                          ${formData.duration === option.value
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-border hover:border-primary/50'
+                          }
+                        `}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-lg py-6 hover:opacity-90 transition-opacity"
+                  className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-lg py-6 hover:opacity-90 transition-opacity glow-primary"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Creating...' : 'Create Auction'}
+                  {isSubmitting ? 'Creating Auction...' : '🚀 Launch Auction'}
                 </Button>
               </form>
             </CardContent>
@@ -225,9 +261,12 @@ const CreateAuction = () => {
 
           {/* Preview */}
           <div className="space-y-6">
-            <Card className="bg-card/50 backdrop-blur-sm border-border">
+            <Card className="bg-card/50 backdrop-blur-sm border-border sticky top-28">
               <CardHeader>
-                <CardTitle>Preview</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-primary" />
+                  Live Preview
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="aspect-square rounded-lg overflow-hidden border border-border mb-4 bg-muted flex items-center justify-center">
@@ -236,39 +275,44 @@ const CreateAuction = () => {
                       src={formData.imageUrl}
                       alt="Preview"
                       className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
                     />
                   ) : (
                     <div className="text-muted-foreground flex flex-col items-center">
                       <ImageIcon className="w-12 h-12 mb-2" />
-                      <span>Image preview</span>
+                      <span>Your image will appear here</span>
                     </div>
                   )}
                 </div>
+                
                 <h3 className="text-2xl font-bold mb-2">
-                  {formData.title || 'Auction Title'}
+                  {formData.title || 'Your Auction Title'}
                 </h3>
-                <p className="text-muted-foreground mb-4">
-                  {formData.description || 'Auction description will appear here'}
+                <p className="text-muted-foreground text-sm mb-4 line-clamp-3">
+                  {formData.description || 'Your description will appear here...'}
                 </p>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Start Price:</span>
-                    <span className="font-bold text-primary">
+                
+                <div className="bg-muted/50 rounded-lg p-4 space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Starting Bid</span>
+                    <span className="font-bold text-lg text-primary">
                       ${formData.startPrice || '0.00'}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Reserve Price:</span>
-                    <span className="font-bold">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Reserve Price</span>
+                    <span className="font-semibold">
                       ${formData.reservePrice || '0.00'}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Duration:</span>
-                    <span className="font-bold">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Min Increment</span>
+                    <span className="font-semibold">
+                      ${formData.minIncrement || '5'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t border-border">
+                    <span className="text-sm text-muted-foreground">Duration</span>
+                    <span className="font-semibold text-secondary">
                       {formData.duration} hours
                     </span>
                   </div>

@@ -138,6 +138,8 @@ const AuctionDetail = () => {
   }
 
   const minBid = parseFloat(auction.currentBid) + parseFloat(auction.minIncrement);
+  const isOwnAuction = user?.id === auction.creator?.id;
+  const auctionEnded = auction.status !== 'ACTIVE';
 
   return (
     <div className="min-h-screen bg-background">
@@ -265,44 +267,63 @@ const AuctionDetail = () => {
             />
 
             {/* Place Bid */}
-            <div className="bg-card/50 backdrop-blur-sm border border-primary/30 rounded-xl p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-bold flex items-center">
-                  <Gavel className="mr-2 h-5 w-5 text-primary" />
-                  Place Your Bid
-                </h3>
-                {isAuthenticated && (
-                  <AutoBidDialog
-                    currentBid={parseFloat(auction.currentBid)}
-                    minIncrement={minIncrement}
-                    isActive={autoBid.isActive}
-                    maxBid={autoBid.maxBid}
-                    bidsMade={autoBid.bidsMade}
-                    onSetAutoBid={autoBid.setAutoBid}
-                    onCancelAutoBid={autoBid.cancelAutoBid}
-                  />
-                )}
+            {auctionEnded ? (
+              <div className="bg-muted/50 border border-border rounded-xl p-6 text-center">
+                <h3 className="text-xl font-bold mb-2">Auction Ended</h3>
+                <p className="text-muted-foreground">This auction has concluded.</p>
               </div>
-              <div className="flex gap-4">
-                <Input 
-                  type="number"
-                  placeholder={`Min: $${minBid.toFixed(2)}`}
-                  value={bidAmount}
-                  onChange={(e) => setBidAmount(e.target.value)}
-                  className="text-lg"
-                />
+            ) : isOwnAuction ? (
+              <div className="bg-secondary/10 border border-secondary/30 rounded-xl p-6 text-center">
+                <h3 className="text-xl font-bold mb-2 text-secondary">Your Auction</h3>
+                <p className="text-muted-foreground">You cannot bid on your own auction.</p>
                 <Button 
-                  onClick={handlePlaceBid}
-                  disabled={submitting || !bidAmount}
-                  className="bg-primary hover:bg-primary/90 px-8"
+                  variant="outline" 
+                  className="mt-4"
+                  onClick={() => navigate(`/edit-auction/${auction.id}`)}
                 >
-                  {submitting ? 'Bidding...' : 'Bid Now'}
+                  Edit Auction
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground">
-                Your bid must be at least ${minBid.toFixed(2)}
-              </p>
-            </div>
+            ) : (
+              <div className="bg-card/50 backdrop-blur-sm border border-primary/30 rounded-xl p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xl font-bold flex items-center">
+                    <Gavel className="mr-2 h-5 w-5 text-primary" />
+                    Place Your Bid
+                  </h3>
+                  {isAuthenticated && (
+                    <AutoBidDialog
+                      currentBid={parseFloat(auction.currentBid)}
+                      minIncrement={minIncrement}
+                      isActive={autoBid.isActive}
+                      maxBid={autoBid.maxBid}
+                      bidsMade={autoBid.bidsMade}
+                      onSetAutoBid={autoBid.setAutoBid}
+                      onCancelAutoBid={autoBid.cancelAutoBid}
+                    />
+                  )}
+                </div>
+                <div className="flex gap-4">
+                  <Input 
+                    type="number"
+                    placeholder={`Min: $${minBid.toFixed(2)}`}
+                    value={bidAmount}
+                    onChange={(e) => setBidAmount(e.target.value)}
+                    className="text-lg"
+                  />
+                  <Button 
+                    onClick={handlePlaceBid}
+                    disabled={submitting || !bidAmount}
+                    className="bg-primary hover:bg-primary/90 px-8"
+                  >
+                    {submitting ? 'Bidding...' : 'Bid Now'}
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Your bid must be at least ${minBid.toFixed(2)}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
