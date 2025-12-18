@@ -2,6 +2,8 @@ import Header from '@/components/Header';
 import LoginPromptDialog from '@/components/LoginPromptDialog';
 import WatchlistButton from '@/components/WatchlistButton';
 import BidHistory from '@/components/BidHistory';
+import AuctionCountdown from '@/components/AuctionCountdown';
+import { AutoBidDialog } from '@/components/AutoBidDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -9,14 +11,15 @@ import { fetchAuctionById, placeBid } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useLiveAuction } from '@/hooks/useLiveAuction';
-import { ArrowLeft, Clock, Gavel, TrendingUp, User, Zap, RefreshCw } from 'lucide-react';
+import { useAutoBid } from '@/hooks/useAutoBid';
+import { ArrowLeft, Gavel, TrendingUp, User, Zap, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 const AuctionDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const [auction, setAuction] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +27,11 @@ const AuctionDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [bidRefreshTrigger, setBidRefreshTrigger] = useState(0);
+
+  const minIncrement = auction ? parseFloat(auction.minIncrement) : 1;
+  
+  // Auto-bid hook
+  const autoBid = useAutoBid(id || '', minIncrement);
 
   // Real-time polling for live updates
   const { data: liveData, newBidReceived, refresh } = useLiveAuction(id, {
@@ -54,7 +62,7 @@ const AuctionDetail = () => {
     }
   }, [liveData]);
 
-  // Refresh bid history when new bid received
+  // Refresh bid history and process auto-bid when new bid received
   useEffect(() => {
     if (newBidReceived) {
       setBidRefreshTrigger(prev => prev + 1);
@@ -63,9 +71,18 @@ const AuctionDetail = () => {
           title: '🔥 New Bid!',
           description: `${liveData.latestBid.bidder?.username || 'Someone'} bid $${liveData.latestBid.amount}`,
         });
+        
+        // Process auto-bid if active and not our own bid
+        if (autoBid.isActive && liveData.latestBid.bidder?.id !== user?.id) {
+          autoBid.processAutoBid(
+            parseFloat(liveData.latestBid.amount),
+            liveData.latestBid.bidder?.id,
+            user?.id
+          );
+        }
       }
     }
-  }, [newBidReceived, liveData?.latestBid]);
+  }, [newBidReceived, liveData?.latestBid, autoBid.isActive, user?.id]);
 
   const handlePlaceBid = async () => {
     if (!bidAmount || !id) return;
@@ -120,9 +137,6 @@ const AuctionDetail = () => {
     );
   }
 
-  const timeLeft = new Date(auction.endTime).getTime() - Date.now();
-  const hoursLeft = Math.max(0, Math.floor(timeLeft / (1000 * 60 * 60)));
-  const minutesLeft = Math.max(0, Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60)));
   const minBid = parseFloat(auction.currentBid) + parseFloat(auction.minIncrement);
 
   return (
@@ -163,9 +177,8 @@ const AuctionDetail = () => {
                 alt={auction.title}
                 className="w-full h-[400px] object-cover rounded-xl border border-border"
               />
-              <div className="absolute top-4 right-4 bg-background/90 backdrop-blur px-4 py-2 rounded-full border border-border flex items-center">
-                <Clock className="w-4 h-4 mr-2 text-primary" />
-                <span className="font-semibold">{hoursLeft}h {minutesLeft}m left</span>
+              <div className="absolute top-4 right-4">
+                <AuctionCountdown endTime={auction.endTime} compact />
               </div>
               
               {/* Watchlist button */}
@@ -238,12 +251,38 @@ const AuctionDetail = () => {
               </div>
             </div>
 
+            {/* Countdown Timer */}
+            <AuctionCountdown 
+              endTime={auction.endTime} 
+              showLabels 
+              onExpire={() => {
+                toast({
+                  title: 'Auction Ended',
+                  description: 'This auction has ended',
+                });
+                refresh();
+              }}
+            />
+
             {/* Place Bid */}
             <div className="bg-card/50 backdrop-blur-sm border border-primary/30 rounded-xl p-6 space-y-4">
-              <h3 className="text-xl font-bold flex items-center">
-                <Gavel className="mr-2 h-5 w-5 text-primary" />
-                Place Your Bid
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-bold flex items-center">
+                  <Gavel className="mr-2 h-5 w-5 text-primary" />
+                  Place Your Bid
+                </h3>
+                {isAuthenticated && (
+                  <AutoBidDialog
+                    currentBid={parseFloat(auction.currentBid)}
+                    minIncrement={minIncrement}
+                    isActive={autoBid.isActive}
+                    maxBid={autoBid.maxBid}
+                    bidsMade={autoBid.bidsMade}
+                    onSetAutoBid={autoBid.setAutoBid}
+                    onCancelAutoBid={autoBid.cancelAutoBid}
+                  />
+                )}
+              </div>
               <div className="flex gap-4">
                 <Input 
                   type="number"
