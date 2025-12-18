@@ -1,5 +1,6 @@
 import AuctionCard from '@/components/AuctionCard';
 import CategoryFilter, { categories } from '@/components/CategoryFilter';
+import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import Hero3DScene from '@/components/Hero3DScene';
 import InfoCard from '@/components/InfoCard';
@@ -184,6 +185,8 @@ const Index = () => {
             )}
           </div>
         </section>
+
+        <Footer />
       </div>
     );
   }
@@ -503,22 +506,7 @@ const Index = () => {
         </div>
       </section>
       
-      {/* Footer */}
-      <footer className="py-12 border-t border-border">
-        <div className="container mx-auto px-6">
-          <div className="flex flex-col md:flex-row items-center justify-between">
-            <div className="flex items-center space-x-2 mb-4 md:mb-0">
-              <div className="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
-                <span className="text-xl font-bold text-primary-foreground">B</span>
-              </div>
-              <span className="text-xl font-bold text-gradient-primary">BidArena</span>
-            </div>
-            <p className="text-muted-foreground text-sm">
-              © 2024 BidArena. All rights reserved.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };
