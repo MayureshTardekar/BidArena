@@ -1,6 +1,7 @@
 import Header from '@/components/Header';
 import LoginPromptDialog from '@/components/LoginPromptDialog';
 import WatchlistButton from '@/components/WatchlistButton';
+import BidHistory from '@/components/BidHistory';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +23,7 @@ const AuctionDetail = () => {
   const [bidAmount, setBidAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const [bidRefreshTrigger, setBidRefreshTrigger] = useState(0);
 
   // Real-time polling for live updates
   const { data: liveData, newBidReceived, refresh } = useLiveAuction(id, {
@@ -52,13 +54,16 @@ const AuctionDetail = () => {
     }
   }, [liveData]);
 
-  // Show toast when new bid received
+  // Refresh bid history when new bid received
   useEffect(() => {
-    if (newBidReceived && liveData?.latestBid) {
-      toast({
-        title: '🔥 New Bid!',
-        description: `${liveData.latestBid.bidder?.username || 'Someone'} bid $${liveData.latestBid.amount}`,
-      });
+    if (newBidReceived) {
+      setBidRefreshTrigger(prev => prev + 1);
+      if (liveData?.latestBid) {
+        toast({
+          title: '🔥 New Bid!',
+          description: `${liveData.latestBid.bidder?.username || 'Someone'} bid $${liveData.latestBid.amount}`,
+        });
+      }
     }
   }, [newBidReceived, liveData?.latestBid]);
 
@@ -77,8 +82,9 @@ const AuctionDetail = () => {
         title: 'Bid Placed!',
         description: `Your bid of $${bidAmount} has been placed successfully`,
       });
-      // Refresh auction data
+      // Refresh auction data and bid history
       refresh();
+      setBidRefreshTrigger(prev => prev + 1);
       const updated = await fetchAuctionById(id);
       setAuction(updated);
       setBidAmount('');
@@ -148,35 +154,45 @@ const AuctionDetail = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Image */}
-          <div className="relative">
-            <img 
-              src={auction.imageUrl || 'https://images.unsplash.com/photo-1579547621113-e4bb2a19bdd6?w=500'} 
-              alt={auction.title}
-              className="w-full h-[500px] object-cover rounded-xl border border-border"
-            />
-            <div className="absolute top-4 right-4 bg-background/90 backdrop-blur px-4 py-2 rounded-full border border-border flex items-center">
-              <Clock className="w-4 h-4 mr-2 text-primary" />
-              <span className="font-semibold">{hoursLeft}h {minutesLeft}m left</span>
-            </div>
-            
-            {/* Watchlist button */}
-            <div className="absolute top-4 left-4">
-              <WatchlistButton auctionId={auction.id} size="default" className="bg-background/90 backdrop-blur" />
+          {/* Left Column - Image and Bid History */}
+          <div className="space-y-6">
+            {/* Image */}
+            <div className="relative">
+              <img 
+                src={auction.imageUrl || 'https://images.unsplash.com/photo-1579547621113-e4bb2a19bdd6?w=500'} 
+                alt={auction.title}
+                className="w-full h-[400px] object-cover rounded-xl border border-border"
+              />
+              <div className="absolute top-4 right-4 bg-background/90 backdrop-blur px-4 py-2 rounded-full border border-border flex items-center">
+                <Clock className="w-4 h-4 mr-2 text-primary" />
+                <span className="font-semibold">{hoursLeft}h {minutesLeft}m left</span>
+              </div>
+              
+              {/* Watchlist button */}
+              <div className="absolute top-4 left-4">
+                <WatchlistButton auctionId={auction.id} size="default" className="bg-background/90 backdrop-blur" />
+              </div>
+
+              {/* New bid indicator */}
+              {newBidReceived && (
+                <div className="absolute bottom-4 left-4 right-4 bg-primary/90 backdrop-blur text-primary-foreground px-4 py-3 rounded-lg animate-bounce">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-5 h-5" />
+                    <span className="font-semibold">New bid received!</span>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* New bid indicator */}
-            {newBidReceived && (
-              <div className="absolute bottom-4 left-4 right-4 bg-primary/90 backdrop-blur text-primary-foreground px-4 py-3 rounded-lg animate-bounce">
-                <div className="flex items-center gap-2">
-                  <Zap className="w-5 h-5" />
-                  <span className="font-semibold">New bid received!</span>
-                </div>
-              </div>
-            )}
+            {/* Bid History */}
+            <BidHistory 
+              auctionId={auction.id} 
+              currentBid={auction.currentBid}
+              refreshTrigger={bidRefreshTrigger}
+            />
           </div>
 
-          {/* Details */}
+          {/* Right Column - Details */}
           <div className="space-y-6">
             <div>
               <h1 className="text-4xl font-bold mb-2">{auction.title}</h1>
