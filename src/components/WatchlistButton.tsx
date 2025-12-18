@@ -14,10 +14,10 @@ import { useAuth } from '@/contexts/AuthContext';
 interface WatchlistButtonProps {
   auctionId: string;
   className?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'default' | 'lg' | 'icon';
 }
 
-const WatchlistButton = ({ auctionId, className = '', size = 'md' }: WatchlistButtonProps) => {
+const WatchlistButton = ({ auctionId, className = '', size = 'default' }: WatchlistButtonProps) => {
   const { isAuthenticated } = useAuth();
   const [isInWatchlist, setIsInWatchlist] = useState(false);
   const [loading, setLoading] = useState(true);

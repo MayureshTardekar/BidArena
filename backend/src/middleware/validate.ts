@@ -1,24 +1,48 @@
 import { Request, Response, NextFunction } from 'express';
-import { z, ZodSchema } from 'zod';
+import { z, ZodObject, ZodRawShape, ZodSchema } from 'zod';
+
+/**
+ * Type for validation schema - can be either:
+ * 1. A plain object with body/query/params ZodSchemas
+ * 2. A ZodObject that wraps body/query/params
+ */
+type ValidationSchema = 
+  | { body?: ZodSchema; query?: ZodSchema; params?: ZodSchema }
+  | ZodObject<{ body?: ZodSchema; query?: ZodSchema; params?: ZodSchema } & ZodRawShape>;
 
 /**
  * Middleware to validate request body, query, or params using Zod schema
+ * Supports both direct objects and ZodObject wrappers
  */
-export const validate = (schema: {
-  body?: ZodSchema;
-  query?: ZodSchema;
-  params?: ZodSchema;
-}) => {
+export const validate = (schema: ValidationSchema) => {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (schema.body) {
-        req.body = schema.body.parse(req.body);
+      // Handle both ZodObject and plain object schemas
+      let bodySchema: ZodSchema | undefined;
+      let querySchema: ZodSchema | undefined;
+      let paramsSchema: ZodSchema | undefined;
+
+      if (schema instanceof ZodObject) {
+        // Schema is z.object({ body, query, params })
+        const shape = schema.shape;
+        bodySchema = shape.body as ZodSchema | undefined;
+        querySchema = shape.query as ZodSchema | undefined;
+        paramsSchema = shape.params as ZodSchema | undefined;
+      } else {
+        // Schema is { body?, query?, params? }
+        bodySchema = schema.body;
+        querySchema = schema.query;
+        paramsSchema = schema.params;
       }
-      if (schema.query) {
-        req.query = schema.query.parse(req.query);
+
+      if (bodySchema) {
+        req.body = bodySchema.parse(req.body);
       }
-      if (schema.params) {
-        req.params = schema.params.parse(req.params);
+      if (querySchema) {
+        req.query = querySchema.parse(req.query);
+      }
+      if (paramsSchema) {
+        req.params = paramsSchema.parse(req.params);
       }
       next();
     } catch (error) {
