@@ -305,7 +305,7 @@ const Index = () => {
             </h1>
             
             <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
-              Experience the thrill of competitive bidding in an immersive 3D environment. 
+              Experience the thrill of competitive bidding in an immersive environment. 
               Join thousands of bidders competing for exclusive items.
             </p>
             
@@ -443,7 +443,7 @@ const Index = () => {
               )}
             </div>
             </>
-          )}
+            )}
         </div>
       </section>
 

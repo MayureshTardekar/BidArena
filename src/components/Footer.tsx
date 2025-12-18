@@ -77,7 +77,7 @@ const Footer = () => {
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              Built with ❤️ by Mayuresh Tardekar
+              Built by Mayuresh Tardekar
             </p>
           </div>
         </div>
