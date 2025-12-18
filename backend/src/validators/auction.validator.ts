@@ -96,3 +96,9 @@ export const getAuctionsSchema = z.object({
   })
 });
 
+export const buyNowSchema = z.object({
+  params: z.object({
+    id: z.string().min(1, 'Auction ID is required')
+  })
+});
+

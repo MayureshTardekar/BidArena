@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticate } from '../middleware/auth';
+import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -10,7 +11,7 @@ const prisma = new PrismaClient();
  * Get all categories
  * Public endpoint
  */
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', asyncHandler(async (req: Request, res: Response) => {
     try {
         const categories = await prisma.category.findMany({
             orderBy: {
@@ -30,14 +31,14 @@ router.get('/', async (req: Request, res: Response) => {
         console.error('Get categories error:', error);
         res.status(500).json({ error: 'Failed to fetch categories' });
     }
-});
+}));
 
 /**
  * GET /api/categories/:id
  * Get a single category by ID
  * Public endpoint
  */
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', asyncHandler(async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
 
@@ -61,14 +62,14 @@ router.get('/:id', async (req: Request, res: Response) => {
         console.error('Get category error:', error);
         res.status(500).json({ error: 'Failed to fetch category' });
     }
-});
+}));
 
 /**
  * POST /api/categories
  * Create a new category (Admin only)
  * Protected route - requires authentication and admin role
  */
-router.post('/', authenticate, async (req: Request, res: Response) => {
+router.post('/', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -125,7 +126,7 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
         console.error('Create category error:', error);
         res.status(500).json({ error: 'Failed to create category' });
     }
-});
+}));
 
 export default router;
 

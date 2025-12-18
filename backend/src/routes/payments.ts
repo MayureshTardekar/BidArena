@@ -10,6 +10,8 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticate } from '../middleware/auth';
+import { asyncHandler } from '../middleware/errorHandler';
+import { validateObjectId } from '../middleware/validateObjectId';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -21,7 +23,7 @@ const mockPaymentDelay = () => new Promise(resolve => setTimeout(resolve, 1000 +
  * POST /payments/create
  * Create a mock payment intent for an order
  */
-router.post('/create', authenticate, async (req: Request, res: Response) => {
+router.post('/create', authenticate, asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     const { orderId } = req.body;
@@ -76,14 +78,14 @@ router.post('/create', authenticate, async (req: Request, res: Response) => {
     console.error('Create payment error:', error);
     res.status(500).json({ error: 'Failed to create payment' });
   }
-});
+}));
 
 /**
  * POST /payments/verify
  * Verify and process mock payment
  * In a real app, this would verify with Stripe/PayPal
  */
-router.post('/verify', authenticate, async (req: Request, res: Response) => {
+router.post('/verify', authenticate, asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     const { orderId, paymentIntentId, cardLast4 } = req.body;
@@ -109,60 +111,80 @@ router.post('/verify', authenticate, async (req: Request, res: Response) => {
       }
     });
 
-    if (!order) {
-      return res.status(404).json({ error: 'Order not found' });
-    }
-
-    if (order.paymentStatus === 'PAID') {
-      return res.status(400).json({ error: 'Order is already paid' });
-    }
-
-    // Simulate payment processing
-    await mockPaymentDelay();
-
-    // Mock: 95% success rate for demo purposes
-    const paymentSuccess = Math.random() > 0.05;
-
-    if (!paymentSuccess) {
-      // Update order payment status to failed
-      await prisma.order.update({
-        where: { id: orderId },
-        data: { paymentStatus: 'FAILED' }
+    // CRITICAL FIX: Use transaction with conditional update to prevent double payment
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      // Re-check payment status INSIDE transaction with full data
+      const order = await tx.order.findFirst({
+        where: { id: orderId, buyerId: userId },
+        include: {
+          auction: {
+            select: { id: true, title: true }
+          },
+          seller: {
+            select: { id: true, username: true }
+          }
+        }
       });
 
-      return res.status(402).json({
-        success: false,
-        error: 'Payment declined. Please try again.'
-      });
-    }
-
-    // Update order with payment success
-    const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        paymentStatus: 'PAID',
-        orderStatus: 'PAID',
-        invoiceUrl: `/invoices/${orderId}.pdf` // Mock invoice URL
+      if (!order) {
+        throw new Error('Order not found');
       }
+
+      if (order.paymentStatus === 'PAID') {
+        throw new Error('Order is already paid');
+      }
+
+      // Simulate payment processing
+      await mockPaymentDelay();
+
+      // Mock: 95% success rate for demo purposes
+      const paymentSuccess = Math.random() > 0.05;
+
+      if (!paymentSuccess) {
+        // Update order payment status to failed
+        await tx.order.update({
+          where: { id: orderId },
+          data: { paymentStatus: 'FAILED' }
+        });
+
+        throw new Error('Payment declined. Please try again.');
+      }
+
+      // Update with condition (atomic) - only update if still PENDING
+      const updated = await tx.order.update({
+        where: { 
+          id: orderId,
+          paymentStatus: 'PENDING' // Only update if still pending
+        },
+        data: {
+          paymentStatus: 'PAID',
+          orderStatus: 'PAID',
+          invoiceUrl: `/invoices/${orderId}.pdf` // Mock invoice URL
+        }
+      });
+
+      return { order, updated };
+    }, {
+      isolationLevel: 'Serializable' // CRITICAL: Highest isolation level prevents race conditions
     });
 
     // Notify seller about payment
     const { createNotification } = await import('../services/notificationService');
     await createNotification({
-      userId: order.sellerId,
+      userId: updatedOrder.order.sellerId,
       type: 'PAYMENT_RECEIVED',
       title: 'Payment Received!',
-      message: `Payment of $${order.amount} received for "${order.auction.title}"`,
+      message: `Payment of $${updatedOrder.order.amount} received for "${updatedOrder.order.auction.title}"`,
       link: `/orders/${orderId}`
-    });
+    }).catch(err => console.error('Failed to send payment notification:', err));
 
     res.json({
       success: true,
-      order: updatedOrder,
+      order: updatedOrder.updated,
       receipt: {
         id: `rcpt_${Date.now()}`,
-        orderId: order.id,
-        amount: order.amount,
+        orderId: updatedOrder.updated.id,
+        amount: updatedOrder.updated.amount,
         cardLast4: cardLast4 || '4242',
         paidAt: new Date()
       },
@@ -172,13 +194,13 @@ router.post('/verify', authenticate, async (req: Request, res: Response) => {
     console.error('Verify payment error:', error);
     res.status(500).json({ error: 'Failed to process payment' });
   }
-});
+}));
 
 /**
  * GET /payments/:orderId
  * Get payment status for an order
  */
-router.get('/:orderId', authenticate, async (req: Request, res: Response) => {
+router.get('/:orderId', authenticate, validateObjectId('orderId'), asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     const { orderId } = req.params;
@@ -221,13 +243,13 @@ router.get('/:orderId', authenticate, async (req: Request, res: Response) => {
     console.error('Get payment status error:', error);
     res.status(500).json({ error: 'Failed to fetch payment status' });
   }
-});
+}));
 
 /**
  * GET /payments/:orderId/invoice
  * Generate mock invoice data
  */
-router.get('/:orderId/invoice', authenticate, async (req: Request, res: Response) => {
+router.get('/:orderId/invoice', authenticate, validateObjectId('orderId'), asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     const { orderId } = req.params;
@@ -320,6 +342,6 @@ router.get('/:orderId/invoice', authenticate, async (req: Request, res: Response
     console.error('Get invoice error:', error);
     res.status(500).json({ error: 'Failed to generate invoice' });
   }
-});
+}));
 
 export default router;

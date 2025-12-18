@@ -11,6 +11,8 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticate } from '../middleware/auth';
+import { asyncHandler } from '../middleware/errorHandler';
+import { validateObjectId } from '../middleware/validateObjectId';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -19,7 +21,7 @@ const prisma = new PrismaClient();
  * GET /orders
  * Get all orders for the authenticated user (as buyer or seller)
  */
-router.get('/', authenticate, async (req: Request, res: Response) => {
+router.get('/', authenticate, asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     if (!userId) {
@@ -64,7 +66,7 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
             id: true,
             username: true,
             name: true,
-            email: true,
+            // email: true, // Removed for security - prevents email harvesting
             avatar: true
           }
         },
@@ -73,7 +75,7 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
             id: true,
             username: true,
             name: true,
-            email: true,
+            // email: true, // Removed for security - prevents email harvesting
             avatar: true
           }
         },
@@ -93,13 +95,13 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
     console.error('Get orders error:', error);
     res.status(500).json({ error: 'Failed to fetch orders' });
   }
-});
+}));
 
 /**
  * GET /orders/:id
  * Get detailed order information
  */
-router.get('/:id', authenticate, async (req: Request, res: Response) => {
+router.get('/:id', authenticate, validateObjectId('id'), asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     const { id } = req.params;
@@ -134,7 +136,7 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
             id: true,
             username: true,
             name: true,
-            email: true,
+            // email: true, // Removed for security - prevents email harvesting
             avatar: true,
             phone: true,
             address: true,
@@ -149,7 +151,7 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
             id: true,
             username: true,
             name: true,
-            email: true,
+            // email: true, // Removed for security - prevents email harvesting
             avatar: true,
             phone: true,
             reputation: true
@@ -179,13 +181,13 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
     console.error('Get order error:', error);
     res.status(500).json({ error: 'Failed to fetch order' });
   }
-});
+}));
 
 /**
  * PUT /orders/:id/status
  * Update order status (seller only for shipping updates)
  */
-router.put('/:id/status', authenticate, async (req: Request, res: Response) => {
+router.put('/:id/status', authenticate, validateObjectId('id'), asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     const { id } = req.params;
@@ -265,13 +267,13 @@ router.put('/:id/status', authenticate, async (req: Request, res: Response) => {
     console.error('Update order status error:', error);
     res.status(500).json({ error: 'Failed to update order status' });
   }
-});
+}));
 
 /**
  * PUT /orders/:id/shipping
  * Update shipping address (buyer only, before payment)
  */
-router.put('/:id/shipping', authenticate, async (req: Request, res: Response) => {
+router.put('/:id/shipping', authenticate, validateObjectId('id'), asyncHandler(async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
     const { id } = req.params;
@@ -310,6 +312,6 @@ router.put('/:id/shipping', authenticate, async (req: Request, res: Response) =>
     console.error('Update shipping error:', error);
     res.status(500).json({ error: 'Failed to update shipping address' });
   }
-});
+}));
 
 export default router;

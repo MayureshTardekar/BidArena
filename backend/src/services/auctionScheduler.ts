@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -22,6 +22,9 @@ const prisma = new PrismaClient();
  */
 export async function processEndedAuction(auctionId: string): Promise<void> {
     try {
+        // Test database connection first
+        await prisma.$connect();
+        
         // Get auction with all bids
         const auction = await prisma.auction.findUnique({
             where: { id: auctionId },
@@ -98,8 +101,23 @@ export async function processEndedAuction(auctionId: string): Promise<void> {
         ).catch(err => console.error('Failed to send end notification:', err));
 
         console.log(`✅ Processed ended auction: ${auctionId}`);
-    } catch (error) {
-        console.error(`Error processing auction ${auctionId}:`, error);
+    } catch (error: any) {
+        // Handle database connection errors gracefully
+        const errorMessage = error?.message || String(error);
+        const errorCode = error?.code;
+        
+        if (errorCode === 'P2010' || 
+            error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2010' ||
+            errorMessage?.includes('Server selection timeout') || 
+            errorMessage?.includes('No available servers') ||
+            errorMessage?.includes('fatal alert: InternalError')) {
+            console.warn(`⚠️  Database connection unavailable - skipping auction ${auctionId}`);
+            return;
+        }
+        // Only log non-connection errors
+        if (errorCode !== 'P2010') {
+            console.error(`Error processing auction ${auctionId}:`, errorMessage);
+        }
     }
 }
 
@@ -144,9 +162,9 @@ async function createOrderForAuction(auction: any, winningBid: any): Promise<voi
 
         console.log(`✅ Created order ${order.id} for auction ${auction.id}`);
 
-        // TODO: Create notifications for buyer and seller
-        // - Buyer: "You won the auction! Please complete payment."
-        // - Seller: "Your auction ended. Waiting for buyer payment."
+        // Notifications are already sent in processEndedAuction function
+        // - Buyer: "You won the auction! Please complete payment." (via notifyAuctionWon)
+        // - Seller: "Your auction ended. Waiting for buyer payment." (via notifyAuctionEnded)
     } catch (error) {
         console.error(`Error creating order for auction ${auction.id}:`, error);
     }
@@ -157,6 +175,9 @@ async function createOrderForAuction(auction: any, winningBid: any): Promise<voi
  */
 export async function findEndedAuctions(): Promise<string[]> {
     try {
+        // Test database connection first
+        await prisma.$connect();
+        
         const now = new Date();
         
         const endedAuctions = await prisma.auction.findMany({
@@ -172,8 +193,23 @@ export async function findEndedAuctions(): Promise<string[]> {
         });
 
         return endedAuctions.map(auction => auction.id);
-    } catch (error) {
-        console.error('Error finding ended auctions:', error);
+    } catch (error: any) {
+        // Handle database connection errors gracefully
+        const errorMessage = error?.message || String(error);
+        const errorCode = error?.code;
+        
+        if (errorCode === 'P2010' || 
+            error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2010' ||
+            errorMessage?.includes('Server selection timeout') || 
+            errorMessage?.includes('No available servers') ||
+            errorMessage?.includes('fatal alert: InternalError')) {
+            console.warn('⚠️  Database connection unavailable - skipping auction status check');
+            return [];
+        }
+        // Only log non-connection errors
+        if (errorCode !== 'P2010') {
+            console.error('Error finding ended auctions:', errorMessage);
+        }
         return [];
     }
 }
@@ -198,8 +234,23 @@ export async function processAllEndedAuctions(): Promise<void> {
         }
 
         console.log(`✅ Finished processing ${endedAuctionIds.length} auction(s)`);
-    } catch (error) {
-        console.error('Error processing ended auctions:', error);
+    } catch (error: any) {
+        // Handle database connection errors gracefully
+        const errorMessage = error?.message || String(error);
+        const errorCode = error?.code;
+        
+        if (errorCode === 'P2010' || 
+            error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2010' ||
+            errorMessage?.includes('Server selection timeout') || 
+            errorMessage?.includes('No available servers') ||
+            errorMessage?.includes('fatal alert: InternalError')) {
+            console.warn('⚠️  Database connection unavailable - skipping auction processing');
+            return;
+        }
+        // Only log non-connection errors
+        if (errorCode !== 'P2010') {
+            console.error('Error processing ended auctions:', errorMessage);
+        }
     }
 }
 
@@ -210,12 +261,16 @@ export async function processAllEndedAuctions(): Promise<void> {
 export function startAuctionScheduler(intervalMinutes: number = 1): NodeJS.Timeout {
     console.log(`⏰ Starting auction scheduler (checking every ${intervalMinutes} minute(s))...`);
 
-    // Run immediately on start
-    processAllEndedAuctions();
+    // Run immediately on start (non-blocking, with error handling)
+    processAllEndedAuctions().catch(err => {
+        console.warn('⚠️  Initial auction status check failed (non-critical):', err.message || err);
+    });
 
     // Then run at specified interval
     const interval = setInterval(() => {
-        processAllEndedAuctions();
+        processAllEndedAuctions().catch(err => {
+            console.warn('⚠️  Scheduled auction status check failed (non-critical):', err.message || err);
+        });
     }, intervalMinutes * 60 * 1000); // Convert minutes to milliseconds
 
     return interval;

@@ -173,6 +173,70 @@ export async function deleteAuction(auctionId: string) {
 }
 
 /**
+ * Verify email with token
+ */
+export async function verifyEmail(token: string) {
+  const res = await fetch(`${API_URL}/auth/verify-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to verify email');
+  }
+  return res.json();
+}
+
+/**
+ * Resend verification email
+ */
+export async function resendVerificationEmail(email: string) {
+  const res = await fetch(`${API_URL}/auth/resend-verification`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to resend verification email');
+  }
+  return res.json();
+}
+
+/**
+ * Request password reset
+ */
+export async function forgotPassword(email: string) {
+  const res = await fetch(`${API_URL}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to request password reset');
+  }
+  return res.json();
+}
+
+/**
+ * Reset password with token
+ */
+export async function resetPassword(token: string, newPassword: string) {
+  const res = await fetch(`${API_URL}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, newPassword })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to reset password');
+  }
+  return res.json();
+}
+
+/**
  * Fetch all categories
  */
 export async function fetchCategories() {
@@ -507,5 +571,38 @@ export async function fetchOrderReview(orderId: string) {
     headers: { ...authHeaders() }
   });
   if (!res.ok) throw new Error('Failed to fetch review');
+  return res.json();
+}
+
+/**
+ * Get live auction data (for polling/real-time updates)
+ */
+export async function fetchLiveAuction(auctionId: string, lastBidId?: string, lastUpdate?: string) {
+  const params = new URLSearchParams();
+  if (lastBidId) params.append('lastBidId', lastBidId);
+  if (lastUpdate) params.append('lastUpdate', lastUpdate);
+  
+  const res = await fetch(`${API_URL}/auctions/${auctionId}/live?${params.toString()}`);
+  if (!res.ok) throw new Error('Failed to fetch live auction data');
+  return res.json();
+}
+
+/**
+ * Upload image file
+ */
+export async function uploadImage(file: File) {
+  const formData = new FormData();
+  formData.append('image', file);
+  
+  const res = await fetch(`${API_URL}/upload/image`, {
+    method: 'POST',
+    headers: { ...authHeaders() },
+    body: formData
+  });
+  
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to upload image');
+  }
   return res.json();
 }

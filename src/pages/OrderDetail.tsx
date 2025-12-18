@@ -148,7 +148,32 @@ const OrderDetail = () => {
     );
   }
 
-  if (!order) return null;
+  if (!order) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
+        <Header />
+        <div className="container mx-auto px-6 pt-32 pb-12">
+          <Link 
+            to="/orders" 
+            className="inline-flex items-center text-muted-foreground hover:text-primary mb-6 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Orders
+          </Link>
+          <div className="text-center py-20">
+            <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
+            <h3 className="text-xl font-semibold mb-2">Order not found</h3>
+            <p className="text-muted-foreground mb-4">
+              The order you're looking for doesn't exist or you don't have access to it.
+            </p>
+            <Link to="/orders">
+              <Button>View All Orders</Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95">

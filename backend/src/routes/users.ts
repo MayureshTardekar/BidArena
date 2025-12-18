@@ -1,6 +1,7 @@
-import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { Request, Response, Router } from 'express';
 import { authenticate } from '../middleware/auth';
+import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -10,7 +11,7 @@ const prisma = new PrismaClient();
  * Get all auctions created by the authenticated user
  * Protected route - requires authentication
  */
-router.get('/me/auctions', authenticate, async (req: Request, res: Response) => {
+router.get('/me/auctions', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -58,14 +59,14 @@ router.get('/me/auctions', authenticate, async (req: Request, res: Response) => 
         console.error('Get my auctions error:', error);
         res.status(500).json({ error: 'Failed to fetch auctions' });
     }
-});
+}));
 
 /**
  * GET /api/users/me/bids
  * Get all auctions where the authenticated user has placed bids
  * Protected route - requires authentication
  */
-router.get('/me/bids', authenticate, async (req: Request, res: Response) => {
+router.get('/me/bids', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -127,14 +128,14 @@ router.get('/me/bids', authenticate, async (req: Request, res: Response) => {
         console.error('Get my bids error:', error);
         res.status(500).json({ error: 'Failed to fetch bids' });
     }
-});
+}));
 
 /**
  * GET /api/users/me/won
  * Get all auctions won by the authenticated user
  * Protected route - requires authentication
  */
-router.get('/me/won', authenticate, async (req: Request, res: Response) => {
+router.get('/me/won', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -185,14 +186,14 @@ router.get('/me/won', authenticate, async (req: Request, res: Response) => {
         console.error('Get won auctions error:', error);
         res.status(500).json({ error: 'Failed to fetch won auctions' });
     }
-});
+}));
 
 /**
  * GET /api/users/me/watchlist
  * Get user's watchlist (saved auctions)
  * Protected route - requires authentication
  */
-router.get('/me/watchlist', authenticate, async (req: Request, res: Response) => {
+router.get('/me/watchlist', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -246,14 +247,14 @@ router.get('/me/watchlist', authenticate, async (req: Request, res: Response) =>
         console.error('Get watchlist error:', error);
         res.status(500).json({ error: 'Failed to fetch watchlist' });
     }
-});
+}));
 
 /**
  * POST /api/users/me/watchlist/:auctionId
  * Add auction to watchlist
  * Protected route - requires authentication
  */
-router.post('/me/watchlist/:auctionId', authenticate, async (req: Request, res: Response) => {
+router.post('/me/watchlist/:auctionId', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
         const { auctionId } = req.params;
@@ -296,9 +297,9 @@ router.post('/me/watchlist/:auctionId', authenticate, async (req: Request, res: 
             }
         });
 
-        res.status(201).json({ 
+        res.status(201).json({
             message: 'Added to watchlist',
-            watchlistItem 
+            watchlistItem
         });
     } catch (error: any) {
         console.error('Add to watchlist error:', error);
@@ -307,14 +308,14 @@ router.post('/me/watchlist/:auctionId', authenticate, async (req: Request, res: 
         }
         res.status(500).json({ error: 'Failed to add to watchlist' });
     }
-});
+}));
 
 /**
  * DELETE /api/users/me/watchlist/:auctionId
  * Remove auction from watchlist
  * Protected route - requires authentication
  */
-router.delete('/me/watchlist/:auctionId', authenticate, async (req: Request, res: Response) => {
+router.delete('/me/watchlist/:auctionId', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
         const { auctionId } = req.params;
@@ -341,14 +342,14 @@ router.delete('/me/watchlist/:auctionId', authenticate, async (req: Request, res
         }
         res.status(500).json({ error: 'Failed to remove from watchlist' });
     }
-});
+}));
 
 /**
  * GET /api/users/me/watchlist/:auctionId
  * Check if auction is in user's watchlist
  * Protected route - requires authentication
  */
-router.get('/me/watchlist/:auctionId', authenticate, async (req: Request, res: Response) => {
+router.get('/me/watchlist/:auctionId', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
         const { auctionId } = req.params;
@@ -371,7 +372,73 @@ router.get('/me/watchlist/:auctionId', authenticate, async (req: Request, res: R
         console.error('Check watchlist error:', error);
         res.status(500).json({ error: 'Failed to check watchlist' });
     }
-});
+}));
+
+/**
+ * POST /api/users/claim
+ * Claim daily demo funds (20,000 RS)
+ * Protected route - requires authentication
+ */
+router.post('/claim', authenticate, asyncHandler(async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { id: userId }
+        });
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        // Check if claimed today
+        if (user.lastClaimedAt) {
+            const lastClaimed = new Date(user.lastClaimedAt);
+            const today = new Date();
+            if (lastClaimed.getDate() === today.getDate() &&
+                lastClaimed.getMonth() === today.getMonth() &&
+                lastClaimed.getFullYear() === today.getFullYear()) {
+
+                return res.status(400).json({
+                    error: 'You have already claimed your daily funds. Please try again tomorrow.',
+                    nextClaim: new Date(today.setHours(24, 0, 0, 0))
+                });
+            }
+        }
+
+        // Add funds to balance (from env or default 20000)
+        const claimAmount = parseInt(process.env.DAILY_CLAIM_AMOUNT || '20000');
+        const currentBalance = parseFloat(user.balance || "0");
+        const newBalance = currentBalance + claimAmount;
+
+        const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: {
+                balance: newBalance.toString(),
+                lastClaimedAt: new Date()
+            },
+            select: {
+                id: true,
+                username: true,
+                balance: true,
+                lastClaimedAt: true
+            }
+        });
+
+        res.json({
+            message: 'Successfully claimed ₹20,000!',
+            user: updatedUser
+        });
+
+    } catch (error) {
+        console.error('Claim funds error:', error);
+        res.status(500).json({ error: 'Failed to claim funds' });
+    }
+}));
 
 export default router;
 

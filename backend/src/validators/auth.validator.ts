@@ -12,8 +12,11 @@ export const registerSchema = z.object({
       .max(30, 'Username must be at most 30 characters')
       .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
     password: z.string()
-      .min(6, 'Password must be at least 6 characters')
-      .max(100, 'Password must be at most 100 characters'),
+      .min(8, 'Password must be at least 8 characters')
+      .max(100, 'Password must be at most 100 characters')
+      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+      .regex(/\d/, 'Password must contain at least one number'),
     name: z.string().max(100).optional(),
     phone: z.string().max(20).optional(),
     address: z.string().max(200).optional(),

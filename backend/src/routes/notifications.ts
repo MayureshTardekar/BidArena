@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticate } from '../middleware/auth';
+import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -10,7 +11,7 @@ const prisma = new PrismaClient();
  * Get all notifications for authenticated user
  * Protected route - requires authentication
  */
-router.get('/', authenticate, async (req: Request, res: Response) => {
+router.get('/', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
         const { limit = '50', offset = '0', unreadOnly = 'false' } = req.query;
@@ -54,14 +55,14 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
         console.error('Get notifications error:', error);
         res.status(500).json({ error: 'Failed to fetch notifications' });
     }
-});
+}));
 
 /**
  * PUT /api/notifications/:id/read
  * Mark a notification as read
  * Protected route - requires authentication
  */
-router.put('/:id/read', authenticate, async (req: Request, res: Response) => {
+router.put('/:id/read', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
         const { id } = req.params;
@@ -93,14 +94,14 @@ router.put('/:id/read', authenticate, async (req: Request, res: Response) => {
         console.error('Mark notification read error:', error);
         res.status(500).json({ error: 'Failed to update notification' });
     }
-});
+}));
 
 /**
  * PUT /api/notifications/read-all
  * Mark all notifications as read
  * Protected route - requires authentication
  */
-router.put('/read-all', authenticate, async (req: Request, res: Response) => {
+router.put('/read-all', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
 
@@ -124,14 +125,14 @@ router.put('/read-all', authenticate, async (req: Request, res: Response) => {
         console.error('Mark all read error:', error);
         res.status(500).json({ error: 'Failed to update notifications' });
     }
-});
+}));
 
 /**
  * DELETE /api/notifications/:id
  * Delete a notification
  * Protected route - requires authentication
  */
-router.delete('/:id', authenticate, async (req: Request, res: Response) => {
+router.delete('/:id', authenticate, asyncHandler(async (req: Request, res: Response) => {
     try {
         const userId = req.user?.userId;
         const { id } = req.params;
@@ -162,7 +163,7 @@ router.delete('/:id', authenticate, async (req: Request, res: Response) => {
         console.error('Delete notification error:', error);
         res.status(500).json({ error: 'Failed to delete notification' });
     }
-});
+}));
 
 export default router;
 

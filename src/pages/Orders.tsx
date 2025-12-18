@@ -1,4 +1,5 @@
 import Header from '@/components/Header';
+import EmptyState from '@/components/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { fetchOrders } from '@/lib/api';
 import { Package, ShoppingBag, Truck, CheckCircle, Clock, XCircle, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 interface Order {
   id: string;
@@ -99,6 +100,7 @@ const OrderCard = ({ order, role }: { order: Order; role: 'buyer' | 'seller' }) 
 
 const Orders = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'all' | 'buyer' | 'seller'>('all');
@@ -164,20 +166,19 @@ const Orders = () => {
               <p className="text-muted-foreground">Loading orders...</p>
             </div>
           ) : orders.length === 0 ? (
-            <div className="text-center py-20">
-              <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
-              <h3 className="text-xl font-semibold mb-2">No orders yet</h3>
-              <p className="text-muted-foreground mb-4">
-                {activeTab === 'buyer' 
-                  ? "You haven't won any auctions yet"
+            <EmptyState
+              type="no-orders"
+              title="No orders yet"
+              description={
+                activeTab === 'buyer' 
+                  ? "You haven't won any auctions yet. Start bidding to win items!"
                   : activeTab === 'seller'
-                  ? "None of your auctions have ended with a sale"
-                  : "No orders to display"}
-              </p>
-              <Link to="/">
-                <Button>Browse Auctions</Button>
-              </Link>
-            </div>
+                  ? "None of your auctions have ended with a sale. Create auctions to start selling!"
+                  : "You don't have any orders yet. Browse auctions to get started!"
+              }
+              actionLabel="Browse Auctions"
+              onAction={() => navigate('/')}
+            />
           ) : (
             <>
               <TabsContent value="all">

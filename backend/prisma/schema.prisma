@@ -12,40 +12,50 @@ datasource db {
 // ============================================================================
 // Stores user account information including authentication and profile data
 model User {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  email         String   @unique
-  username      String   @unique
-  password      String   // Hashed password (bcrypt)
-  name          String?
-  phone         String?
-  avatar        String?  // URL to profile picture
-  
+  id       String  @id @default(auto()) @map("_id") @db.ObjectId
+  email    String  @unique
+  username String  @unique
+  password String // Hashed password (bcrypt)
+  name     String?
+  phone    String?
+  avatar   String? // URL to profile picture
+
   // Address fields for shipping and profile
-  address       String?
-  city          String?
-  state         String?
-  zipCode       String?
-  country       String?
-  
+  address String?
+  city    String?
+  state   String?
+  zipCode String?
+  country String?
+
   // User status and permissions
-  reputation    Int      @default(0)  // User reputation score
-  isAdmin       Boolean  @default(false)  // Admin access flag
-  isVerified    Boolean  @default(false)  // Email verification status
-  verifiedAt    DateTime?  // Timestamp when user was verified
-  
+  reputation Int       @default(0) // User reputation score
+  isAdmin    Boolean   @default(false) // Admin access flag
+  isVerified Boolean   @default(false) // Email verification status
+  verifiedAt DateTime? // Timestamp when user was verified
+
+  // Email verification and password reset
+  emailVerificationToken   String? // Token for email verification
+  emailVerificationExpires DateTime? // Expiration for verification token
+  passwordResetToken       String? // Token for password reset
+  passwordResetExpires     DateTime? // Expiration for reset token
+
   // Timestamps
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Wallet
+  balance      String    @default("0") // User's wallet balance
+  lastClaimedAt DateTime? // Last time user claimed daily funds
+
   // Relations
-  auctions      Auction[]  // Auctions created by this user
-  bids          Bid[]  // Bids placed by this user
-  buyerOrders   Order[] @relation("BuyerOrders")  // Orders where user is buyer
-  sellerOrders  Order[] @relation("SellerOrders")  // Orders where user is seller
-  reviewsGiven  Review[] @relation("ReviewsGiven")  // Reviews given by user
-  reviewsReceived Review[] @relation("ReviewsReceived")  // Reviews received by user
-  watchlist     Watchlist[]  // Items in user's watchlist
-  notifications Notification[]  // Notifications for this user
+  auctions        Auction[] // Auctions created by this user
+  bids            Bid[] // Bids placed by this user
+  buyerOrders     Order[]        @relation("BuyerOrders") // Orders where user is buyer
+  sellerOrders    Order[]        @relation("SellerOrders") // Orders where user is seller
+  reviewsGiven    Review[]       @relation("ReviewsGiven") // Reviews given by user
+  reviewsReceived Review[]       @relation("ReviewsReceived") // Reviews received by user
+  watchlist       Watchlist[] // Items in user's watchlist
+  notifications   Notification[] // Notifications for this user
 }
 
 // ============================================================================
@@ -53,16 +63,16 @@ model User {
 // ============================================================================
 // Auction categories for better organization and filtering
 model Category {
-  id          String    @id @default(auto()) @map("_id") @db.ObjectId
-  name        String    @unique  // Category name (e.g., "Electronics", "Art")
-  slug        String    @unique  // URL-friendly slug (e.g., "electronics")
-  description String?  // Category description
-  icon        String?  // Icon URL or identifier
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique // Category name (e.g., "Electronics", "Art")
+  slug        String   @unique // URL-friendly slug (e.g., "electronics")
+  description String? // Category description
+  icon        String? // Icon URL or identifier
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
   // Relations
-  auctions    Auction[]  // Auctions in this category
+  auctions Auction[] // Auctions in this category
 }
 
 // ============================================================================
@@ -70,53 +80,53 @@ model Category {
 // ============================================================================
 // Main auction entity storing all auction details and state
 model Auction {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
   // Basic Information
-  type            String   @default("ENGLISH")  // Auction type: "ENGLISH", "DUTCH", "SEALED"
-  title           String   @default("Untitled Auction")
-  description     String   @default("")
-  imageUrl        String   @default("")  // Primary image URL
-  
+  type        String @default("ENGLISH") // Auction type: "ENGLISH", "DUTCH", "SEALED"
+  title       String @default("Untitled Auction")
+  description String @default("")
+  imageUrl    String @default("") // Primary image URL
+
   // Category relation
-  categoryId      String?  @db.ObjectId
-  category        Category? @relation(fields: [categoryId], references: [id])
-  
+  categoryId String?   @db.ObjectId
+  category   Category? @relation(fields: [categoryId], references: [id])
+
   // Creator relation
-  creator         User     @relation(fields: [creatorId], references: [id])
-  creatorId       String   @db.ObjectId
-  
+  creator   User   @relation(fields: [creatorId], references: [id])
+  creatorId String @db.ObjectId
+
   // Pricing (Stored as Strings to avoid precision loss with large numbers)
-  startPrice      String   // Starting bid price
-  reservePrice    String   // Hidden minimum price (only sells if bid >= reserve)
-  buyNowPrice     String?  // Optional Buy Now price (direct purchase)
-  minIncrement    String   // Minimum bid increment
-  currentBid      String   @default("0")  // Current highest bid
-  
+  startPrice   String // Starting bid price
+  reservePrice String // Hidden minimum price (only sells if bid >= reserve)
+  buyNowPrice  String? // Optional Buy Now price (direct purchase)
+  minIncrement String // Minimum bid increment
+  currentBid   String  @default("0") // Current highest bid
+
   // Auction Type Configuration
-  auctionType     String   @default("STANDARD")  // "STANDARD", "BUY_NOW", "RESERVE"
-  hasReserve      Boolean  @default(false)  // Whether reserve price is set
-  
+  auctionType String  @default("STANDARD") // "STANDARD", "BUY_NOW", "RESERVE"
+  hasReserve  Boolean @default(false) // Whether reserve price is set
+
   // Timing
-  startTime       DateTime  // When auction starts
-  endTime         DateTime  // When auction ends
-  
+  startTime DateTime // When auction starts
+  endTime   DateTime // When auction ends
+
   // State Management
-  status          String   @default("ACTIVE")  // "ACTIVE", "ENDED", "SETTLED", "CANCELLED"
-  winnerId        String?  @db.ObjectId  // Winner user ID (set when auction ends)
-  
+  status   String  @default("ACTIVE") // "ACTIVE", "ENDED", "SETTLED", "CANCELLED"
+  winnerId String? @db.ObjectId // Winner user ID (set when auction ends)
+
   // Analytics
-  views           Int      @default(0)  // Number of views
-  featured        Boolean  @default(false)  // Featured auction flag
-  
+  views    Int     @default(0) // Number of views
+  featured Boolean @default(false) // Featured auction flag
+
   // Timestamps
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
-  bids            Bid[]  // All bids placed on this auction
-  orders          Order[]  // Orders created from this auction
-  watchlist       Watchlist[]  // Users who have this in watchlist
+  bids      Bid[] // All bids placed on this auction
+  orders    Order[] // Orders created from this auction
+  watchlist Watchlist[] // Users who have this in watchlist
 }
 
 // ============================================================================
@@ -124,28 +134,28 @@ model Auction {
 // ============================================================================
 // Stores individual bids placed on auctions
 model Bid {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  amount    String   // Bid amount (String to avoid precision loss)
-  
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  amount String // Bid amount (String to avoid precision loss)
+
   // Bidder relation
-  bidder        User     @relation(fields: [bidderId], references: [id])
-  bidderId      String   @db.ObjectId
-  
+  bidder   User   @relation(fields: [bidderId], references: [id])
+  bidderId String @db.ObjectId
+
   // Auction relation
-  auction       Auction  @relation(fields: [auctionId], references: [id])
-  auctionId     String   @db.ObjectId
-  
+  auction   Auction @relation(fields: [auctionId], references: [id])
+  auctionId String  @db.ObjectId
+
   // Proxy/Auto Bidding
-  isAutoBid     Boolean  @default(false)  // Whether this is an auto-bid
-  maxAmount     String?  // Maximum amount for proxy bidding (auto-bid up to this)
-  
+  isAutoBid Boolean @default(false) // Whether this is an auto-bid
+  maxAmount String? // Maximum amount for proxy bidding (auto-bid up to this)
+
   // Timestamps
-  timestamp     DateTime @default(now())  // When bid was placed
-  
+  timestamp DateTime @default(now()) // When bid was placed
+
   // Indexes for performance
-  @@index([auctionId])  // Fast lookup of bids by auction
-  @@index([bidderId])  // Fast lookup of bids by user
-  @@index([timestamp])  // Fast sorting by time
+  @@index([auctionId]) // Fast lookup of bids by auction
+  @@index([bidderId]) // Fast lookup of bids by user
+  @@index([timestamp]) // Fast sorting by time
 }
 
 // ============================================================================
@@ -153,23 +163,23 @@ model Bid {
 // ============================================================================
 // In-app notifications for users
 model Notification {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String   @db.ObjectId
-  user      User     @relation(fields: [userId], references: [id])
-  
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
   // Notification content
-  type      String   // "NEW_BID", "OUTBID", "AUCTION_ENDING", "WON_AUCTION", "AUCTION_LOST", "PAYMENT_REMINDER", "ORDER_SHIPPED"
-  title     String   // Notification title
-  message   String   // Notification message
-  read      Boolean  @default(false)  // Whether user has read this notification
-  link      String?  // Optional link to related page (e.g., "/auction/123")
-  
+  type    String // "NEW_BID", "OUTBID", "AUCTION_ENDING", "WON_AUCTION", "AUCTION_LOST", "PAYMENT_REMINDER", "ORDER_SHIPPED"
+  title   String // Notification title
+  message String // Notification message
+  read    Boolean @default(false) // Whether user has read this notification
+  link    String? // Optional link to related page (e.g., "/auction/123")
+
   // Timestamps
   createdAt DateTime @default(now())
-  
+
   // Indexes for performance
-  @@index([userId, read])  // Fast lookup of unread notifications
-  @@index([createdAt])  // Fast sorting by time
+  @@index([userId, read]) // Fast lookup of unread notifications
+  @@index([createdAt]) // Fast sorting by time
 }
 
 // ============================================================================
@@ -177,46 +187,46 @@ model Notification {
 // ============================================================================
 // Orders created after auction ends, tracks payment and shipping
 model Order {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
   // Relations
-  auctionId     String   @db.ObjectId
-  auction       Auction  @relation(fields: [auctionId], references: [id])
-  
-  buyerId       String   @db.ObjectId
-  buyer         User     @relation("BuyerOrders", fields: [buyerId], references: [id])
-  
-  sellerId      String   @db.ObjectId
-  seller        User     @relation("SellerOrders", fields: [sellerId], references: [id])
-  
+  auctionId String  @db.ObjectId
+  auction   Auction @relation(fields: [auctionId], references: [id])
+
+  buyerId String @db.ObjectId
+  buyer   User   @relation("BuyerOrders", fields: [buyerId], references: [id])
+
+  sellerId String @db.ObjectId
+  seller   User   @relation("SellerOrders", fields: [sellerId], references: [id])
+
   // Order details
-  amount        String   // Final winning bid amount
-  paymentStatus String   @default("PENDING")  // "PENDING", "PAID", "FAILED", "REFUNDED"
-  orderStatus   String   @default("PENDING")  // "PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"
-  
+  amount        String // Final winning bid amount
+  paymentStatus String @default("PENDING") // "PENDING", "PAID", "FAILED", "REFUNDED"
+  orderStatus   String @default("PENDING") // "PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"
+
   // Shipping information
-  shippingAddress String  // Full shipping address
+  shippingAddress String // Full shipping address
   shippingCity    String?
   shippingState   String?
   shippingZipCode String?
   shippingCountry String?
-  
+
   // Additional
-  invoiceUrl    String?  // URL to generated invoice
-  trackingNumber String?  // Shipping tracking number
-  
+  invoiceUrl     String? // URL to generated invoice
+  trackingNumber String? // Shipping tracking number
+
   // Timestamps
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
-  reviews       Review[]  // Reviews for this order
-  
+  reviews Review[] // Reviews for this order
+
   // Indexes for performance
-  @@index([buyerId])  // Fast lookup of orders by buyer
-  @@index([sellerId])  // Fast lookup of orders by seller
-  @@index([auctionId])  // Fast lookup by auction
-  @@index([orderStatus])  // Fast filtering by status
+  @@index([buyerId]) // Fast lookup of orders by buyer
+  @@index([sellerId]) // Fast lookup of orders by seller
+  @@index([auctionId]) // Fast lookup by auction
+  @@index([orderStatus]) // Fast filtering by status
 }
 
 // ============================================================================
@@ -224,29 +234,29 @@ model Order {
 // ============================================================================
 // Reviews and ratings for sellers after order completion
 model Review {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
   // Relations
-  orderId     String   @db.ObjectId
-  order       Order    @relation(fields: [orderId], references: [id])
-  
-  reviewerId  String   @db.ObjectId
-  reviewer    User     @relation("ReviewsGiven", fields: [reviewerId], references: [id])
-  
-  revieweeId  String   @db.ObjectId
-  reviewee    User     @relation("ReviewsReceived", fields: [revieweeId], references: [id])
-  
+  orderId String @db.ObjectId
+  order   Order  @relation(fields: [orderId], references: [id])
+
+  reviewerId String @db.ObjectId
+  reviewer   User   @relation("ReviewsGiven", fields: [reviewerId], references: [id])
+
+  revieweeId String @db.ObjectId
+  reviewee   User   @relation("ReviewsReceived", fields: [revieweeId], references: [id])
+
   // Review content
-  rating      Int      // Rating from 1 to 5
-  comment     String?  // Optional review comment
-  
+  rating  Int // Rating from 1 to 5
+  comment String? // Optional review comment
+
   // Timestamps
-  createdAt   DateTime @default(now())
-  
+  createdAt DateTime @default(now())
+
   // Indexes for performance
-  @@index([revieweeId])  // Fast lookup of reviews for a user
-  @@index([orderId])  // Fast lookup by order
-  @@index([rating])  // Fast filtering by rating
+  @@index([revieweeId]) // Fast lookup of reviews for a user
+  @@index([orderId]) // Fast lookup by order
+  @@index([rating]) // Fast filtering by rating
 }
 
 // ============================================================================
@@ -260,9 +270,9 @@ model Watchlist {
   auctionId String   @db.ObjectId
   auction   Auction  @relation(fields: [auctionId], references: [id])
   createdAt DateTime @default(now())
-  
+
   // Ensure user can only add auction once to watchlist
   @@unique([userId, auctionId])
-  @@index([userId])  // Fast lookup of user's watchlist
-  @@index([auctionId])  // Fast lookup of users watching an auction
+  @@index([userId]) // Fast lookup of user's watchlist
+  @@index([auctionId]) // Fast lookup of users watching an auction
 }

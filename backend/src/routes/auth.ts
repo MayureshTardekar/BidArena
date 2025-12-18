@@ -1,11 +1,11 @@
-import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import { hashPassword, comparePassword, generateToken } from '../services/auth';
+import { Request, Response, Router } from 'express';
 import { authenticate } from '../middleware/auth';
-import { validate } from '../middleware/validate';
-import { authLimiter } from '../middleware/rateLimit';
 import { asyncHandler } from '../middleware/errorHandler';
-import { registerSchema, loginSchema, updateProfileSchema } from '../validators/auth.validator';
+import { authLimiter } from '../middleware/rateLimit';
+import { validate } from '../middleware/validate';
+import { comparePassword, generateToken, hashPassword } from '../services/auth';
+import { loginSchema, registerSchema, updateProfileSchema } from '../validators/auth.validator';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -14,10 +14,10 @@ const prisma = new PrismaClient();
 // Register a new user with email, username, password, and optional profile fields
 router.post('/register', authLimiter, validate(registerSchema), asyncHandler(async (req: Request, res: Response) => {
     try {
-        const { 
-            email, 
-            username, 
-            password, 
+        const {
+            email,
+            username,
+            password,
             name,
             phone,
             address,
@@ -38,9 +38,23 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
             return res.status(400).json({ error: 'Invalid email format' });
         }
 
-        // Password validation
-        if (password.length < 6) {
-            return res.status(400).json({ error: 'Password must be at least 6 characters' });
+        // Strong password validation
+        if (password.length < 8) {
+            return res.status(400).json({ error: 'Password must be at least 8 characters long' });
+        }
+        if (!/[A-Z]/.test(password)) {
+            return res.status(400).json({ error: 'Password must contain at least one uppercase letter' });
+        }
+        if (!/[a-z]/.test(password)) {
+            return res.status(400).json({ error: 'Password must contain at least one lowercase letter' });
+        }
+        if (!/\d/.test(password)) {
+            return res.status(400).json({ error: 'Password must contain at least one number' });
+        }
+        // Check for common weak passwords
+        const commonPasswords = ['password', '12345678', 'qwerty', 'abc123', 'password123'];
+        if (commonPasswords.includes(password.toLowerCase())) {
+            return res.status(400).json({ error: 'This password is too common. Please choose a stronger password' });
         }
 
         // Username validation (alphanumeric and underscore only)
@@ -66,6 +80,12 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
         // Hash password using bcrypt
         const hashedPassword = await hashPassword(password);
 
+        // Generate email verification token
+        const { generateToken: generateEmailToken, sendVerificationEmail } = await import('../services/emailService');
+        const verificationToken = generateEmailToken(32);
+        const verificationExpires = new Date();
+        verificationExpires.setHours(verificationExpires.getHours() + 24); // 24 hours expiry
+
         // Create user with all provided fields
         const user = await prisma.user.create({
             data: {
@@ -78,7 +98,9 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
                 city: city || null,
                 state: state || null,
                 zipCode: zipCode || null,
-                country: country || null
+                country: country || null,
+                emailVerificationToken: verificationToken,
+                emailVerificationExpires: verificationExpires
             },
             select: {
                 id: true,
@@ -98,6 +120,11 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
             }
         });
 
+        // Send verification email (async, don't wait)
+        sendVerificationEmail(user.email, verificationToken).catch(err => {
+            console.error('Failed to send verification email:', err);
+        });
+
         // Generate JWT token for immediate authentication
         const token = generateToken({
             userId: user.id,
@@ -106,7 +133,7 @@ router.post('/register', authLimiter, validate(registerSchema), asyncHandler(asy
         });
 
         res.status(201).json({
-            message: 'User registered successfully',
+            message: 'User registered successfully. Please check your email to verify your account.',
             user,
             token
         });
@@ -156,6 +183,7 @@ router.post('/login', authLimiter, validate(loginSchema), asyncHandler(async (re
                 username: user.username,
                 name: user.name,
                 reputation: user.reputation,
+                balance: user.balance,
                 createdAt: user.createdAt
             },
             token
@@ -191,6 +219,7 @@ router.get('/me', authenticate, asyncHandler(async (req: Request, res: Response)
                 zipCode: true,
                 country: true,
                 reputation: true,
+                balance: true,
                 isVerified: true,
                 verifiedAt: true,
                 createdAt: true
@@ -268,6 +297,206 @@ router.put('/profile', authenticate, validate(updateProfileSchema), asyncHandler
     } catch (error) {
         console.error('Update profile error:', error);
         res.status(500).json({ error: 'Failed to update profile' });
+    }
+}));
+
+// POST /api/auth/verify-email
+// Verify email with token
+router.post('/verify-email', authLimiter, asyncHandler(async (req: Request, res: Response) => {
+    try {
+        const { token } = req.body;
+
+        if (!token) {
+            return res.status(400).json({ error: 'Verification token is required' });
+        }
+
+        // Find user with this token
+        const user = await prisma.user.findFirst({
+            where: {
+                emailVerificationToken: token,
+                emailVerificationExpires: { gt: new Date() }
+            }
+        });
+
+        if (!user) {
+            return res.status(400).json({ error: 'Invalid or expired verification token' });
+        }
+
+        // Verify user
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                isVerified: true,
+                verifiedAt: new Date(),
+                emailVerificationToken: null,
+                emailVerificationExpires: null
+            }
+        });
+
+        res.json({
+            message: 'Email verified successfully',
+            user: {
+                id: user.id,
+                email: user.email,
+                username: user.username,
+                isVerified: true
+            }
+        });
+    } catch (error) {
+        console.error('Email verification error:', error);
+        res.status(500).json({ error: 'Failed to verify email' });
+    }
+}));
+
+// POST /api/auth/resend-verification
+// Resend verification email
+router.post('/resend-verification', authLimiter, asyncHandler(async (req: Request, res: Response) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ error: 'Email is required' });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { email }
+        });
+
+        if (!user) {
+            // Don't reveal if user exists (security)
+            return res.json({ message: 'If an account exists, a verification email has been sent' });
+        }
+
+        if (user.isVerified) {
+            return res.status(400).json({ error: 'Email is already verified' });
+        }
+
+        // Generate new token
+        const { generateToken: generateEmailToken, sendVerificationEmail } = await import('../services/emailService');
+        const verificationToken = generateEmailToken(32);
+        const verificationExpires = new Date();
+        verificationExpires.setHours(verificationExpires.getHours() + 24);
+
+        // Update user with new token
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                emailVerificationToken: verificationToken,
+                emailVerificationExpires: verificationExpires
+            }
+        });
+
+        // Send email
+        sendVerificationEmail(user.email, verificationToken).catch(err => {
+            console.error('Failed to send verification email:', err);
+        });
+
+        res.json({ message: 'Verification email sent' });
+    } catch (error) {
+        console.error('Resend verification error:', error);
+        res.status(500).json({ error: 'Failed to resend verification email' });
+    }
+}));
+
+// POST /api/auth/forgot-password
+// Request password reset
+router.post('/forgot-password', authLimiter, asyncHandler(async (req: Request, res: Response) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ error: 'Email is required' });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { email }
+        });
+
+        if (!user) {
+            // Don't reveal if user exists (security)
+            return res.json({ message: 'If an account exists, a password reset email has been sent' });
+        }
+
+        // Generate reset token
+        const { generateToken: generateResetToken, sendPasswordResetEmail } = await import('../services/emailService');
+        const resetToken = generateResetToken(32);
+        const resetExpires = new Date();
+        resetExpires.setHours(resetExpires.getHours() + 1); // 1 hour expiry
+
+        // Update user with reset token
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                passwordResetToken: resetToken,
+                passwordResetExpires: resetExpires
+            }
+        });
+
+        // Send email
+        sendPasswordResetEmail(user.email, resetToken).catch(err => {
+            console.error('Failed to send password reset email:', err);
+        });
+
+        res.json({ message: 'If an account exists, a password reset email has been sent' });
+    } catch (error) {
+        console.error('Forgot password error:', error);
+        res.status(500).json({ error: 'Failed to process password reset request' });
+    }
+}));
+
+// POST /api/auth/reset-password
+// Reset password with token
+router.post('/reset-password', authLimiter, asyncHandler(async (req: Request, res: Response) => {
+    try {
+        const { token, newPassword } = req.body;
+
+        if (!token || !newPassword) {
+            return res.status(400).json({ error: 'Token and new password are required' });
+        }
+
+        // Strong password validation
+        if (newPassword.length < 8) {
+            return res.status(400).json({ error: 'Password must be at least 8 characters long' });
+        }
+        if (!/[A-Z]/.test(newPassword)) {
+            return res.status(400).json({ error: 'Password must contain at least one uppercase letter' });
+        }
+        if (!/[a-z]/.test(newPassword)) {
+            return res.status(400).json({ error: 'Password must contain at least one lowercase letter' });
+        }
+        if (!/\d/.test(newPassword)) {
+            return res.status(400).json({ error: 'Password must contain at least one number' });
+        }
+
+        // Find user with valid token
+        const user = await prisma.user.findFirst({
+            where: {
+                passwordResetToken: token,
+                passwordResetExpires: { gt: new Date() }
+            }
+        });
+
+        if (!user) {
+            return res.status(400).json({ error: 'Invalid or expired reset token' });
+        }
+
+        // Hash new password
+        const hashedPassword = await hashPassword(newPassword);
+
+        // Update password and clear reset token
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                password: hashedPassword,
+                passwordResetToken: null,
+                passwordResetExpires: null
+            }
+        });
+
+        res.json({ message: 'Password reset successfully' });
+    } catch (error) {
+        console.error('Reset password error:', error);
+        res.status(500).json({ error: 'Failed to reset password' });
     }
 }));
 
