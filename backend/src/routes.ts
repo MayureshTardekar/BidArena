@@ -650,8 +650,6 @@ router.post('/auctions/:id/bids', authenticate, validateObjectId('id'), strictLi
             }
 
             return { bid, auction };
-        }, {
-            isolationLevel: 'Serializable' // CRITICAL: Highest isolation level prevents race conditions
         });
 
         // Process auto-bids after successful bid placement (async, don't wait)
@@ -733,8 +731,9 @@ router.post('/auctions/:id/buy-now', authenticate, validateObjectId('id'), stric
                     sellerId: auction.creatorId,
                     auctionId: id,
                     amount: auction.buyNowPrice,
-                    status: 'PENDING',
-                    paymentStatus: 'PENDING'
+                    orderStatus: 'PENDING',
+                    paymentStatus: 'PENDING',
+                    shippingAddress: 'Address to be provided'
                 }
             });
 
@@ -751,8 +750,6 @@ router.post('/auctions/:id/buy-now', authenticate, validateObjectId('id'), stric
             });
 
             return { order, auction };
-        }, {
-            isolationLevel: 'Serializable' // CRITICAL: Highest isolation level prevents race conditions
         });
 
         // Explicitly cast result to any to bypass TS inferencing issue with isolationLevel wrapper
@@ -1034,8 +1031,6 @@ router.post('/auctions/:id/buy-now', authenticate, validateObjectId('id'), stric
             });
 
             return { auction: updatedAuction, order };
-        }, {
-            isolationLevel: 'Serializable' // CRITICAL: Highest isolation level prevents race conditions
         });
 
         // Send notifications (async, don't wait)
