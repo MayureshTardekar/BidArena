@@ -45,6 +45,158 @@ const Index = () => {
     setSelectedCategory('all');
   };
 
+  // For authenticated users, show a clean auction dashboard
+  if (isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
+        <Header />
+        
+        {/* Dashboard Header */}
+        <section className="pt-24 pb-8 bg-gradient-to-b from-card/30 to-background">
+          <div className="container mx-auto px-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-4xl font-bold mb-2">
+                  Browse <span className="text-gradient-primary">Auctions</span>
+                </h1>
+                <p className="text-muted-foreground">
+                  Discover and bid on exclusive items from our community
+                </p>
+              </div>
+              <Button 
+                size="lg"
+                className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold glow-primary hover:opacity-90 transition-opacity"
+                onClick={() => navigate('/create-auction')}
+              >
+                <Zap className="mr-2 h-5 w-5" />
+                Create Auction
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Stats Bar */}
+        <section className="py-6 border-y border-border/50 bg-card/20">
+          <div className="container mx-auto px-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Activity className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{filteredAuctions.length}</p>
+                  <p className="text-xs text-muted-foreground">Live Auctions</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-secondary/10 rounded-lg flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5 text-secondary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">$2.4M</p>
+                  <p className="text-xs text-muted-foreground">Total Value</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Users className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">8,934</p>
+                  <p className="text-xs text-muted-foreground">Active Bidders</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-secondary/10 rounded-lg flex items-center justify-center">
+                  <Zap className="w-5 h-5 text-secondary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">94%</p>
+                  <p className="text-xs text-muted-foreground">Win Rate</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Auctions Section */}
+        <section className="py-8">
+          <div className="container mx-auto px-6">
+            {/* Search and Filters */}
+            <div className="max-w-4xl mx-auto mb-8 space-y-6">
+              <SearchBar 
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search by title or description..."
+              />
+              
+              <div className="flex items-center justify-between gap-4">
+                <CategoryFilter 
+                  selected={selectedCategory}
+                  onChange={setSelectedCategory}
+                />
+              </div>
+
+              {/* Active filters indicator */}
+              {activeFiltersCount > 0 && (
+                <div className="flex items-center justify-between bg-card/30 border border-border rounded-lg px-4 py-2">
+                  <span className="text-sm text-muted-foreground">
+                    <SlidersHorizontal className="w-4 h-4 inline mr-2" />
+                    {filteredAuctions.length} result{filteredAuctions.length !== 1 ? 's' : ''} found
+                    {searchQuery && <span className="ml-2">for "{searchQuery}"</span>}
+                    {selectedCategory !== 'all' && (
+                      <span className="ml-2">
+                        in {categories.find(c => c.id === selectedCategory)?.name}
+                      </span>
+                    )}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={clearFilters}>
+                    Clear all
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {loading ? (
+               <div className="text-center py-20">Loading auctions...</div>
+            ) : error ? (
+               <div className="text-center py-20 text-muted-foreground">
+                 No auctions available. Start the backend server to see live auctions.
+               </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
+                  <AuctionCard key={auction.id} auction={auction} />
+                ))}
+                {filteredAuctions.length === 0 && (
+                  <div className="col-span-full text-center py-20">
+                    <Search className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
+                    <h3 className="text-xl font-semibold mb-2">No auctions found</h3>
+                    <p className="text-muted-foreground mb-4">
+                      {searchQuery || selectedCategory !== 'all' 
+                        ? "Try adjusting your search or filters"
+                        : "Be the first to create one!"}
+                    </p>
+                    {(searchQuery || selectedCategory !== 'all') ? (
+                      <Button variant="outline" onClick={clearFilters}>
+                        Clear Filters
+                      </Button>
+                    ) : (
+                      <Button onClick={() => navigate('/create-auction')}>
+                        Create Your First Auction
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // For non-authenticated users, show the full landing page
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
       <Header />
@@ -80,10 +232,10 @@ const Index = () => {
               <Button 
                 size="lg" 
                 className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-lg px-8 py-6 glow-primary hover:opacity-90 transition-opacity"
-                onClick={() => navigate(isAuthenticated ? '/create-auction' : '/auth')}
+                onClick={() => navigate('/auth')}
               >
                 <Zap className="mr-2 h-5 w-5" />
-                {isAuthenticated ? 'Create Auction' : 'Start Bidding Now'}
+                Start Bidding Now
               </Button>
               <Button 
                 size="lg" 
@@ -351,9 +503,9 @@ const Index = () => {
             <Button 
               size="lg" 
               className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-xl px-12 py-7 glow-primary hover:opacity-90 transition-opacity"
-              onClick={() => navigate(isAuthenticated ? '/create-auction' : '/auth')}
+              onClick={() => navigate('/auth')}
             >
-              {isAuthenticated ? 'Create Your First Auction' : 'Create Free Account'}
+              Create Free Account
             </Button>
           </div>
         </div>
