@@ -1,7 +1,45 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, MeshDistortMaterial } from '@react-three/drei';
-import { Suspense } from 'react';
+import { Suspense, Component, ReactNode, useState, useEffect } from 'react';
 import * as THREE from 'three';
+
+// Error Boundary for 3D Scene
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  fallback: ReactNode;
+}
+
+class Scene3DErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+// Fallback background when 3D fails
+const FallbackBackground = () => (
+  <div className="w-full h-screen bg-gradient-to-br from-background via-card to-background relative overflow-hidden">
+    {/* Animated gradient orbs */}
+    <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+    <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/20 rounded-full blur-3xl animate-pulse delay-1000" />
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-accent/10 rounded-full blur-2xl" />
+  </div>
+);
 
 // Auction Podium
 const Podium = () => {
@@ -119,20 +157,48 @@ const Scene = () => {
   );
 };
 
+// Check if WebGL is available
+const isWebGLAvailable = (): boolean => {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(
+      window.WebGLRenderingContext &&
+      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
+    );
+  } catch {
+    return false;
+  }
+};
+
 // Main component
 const Hero3DScene = () => {
+  const [webGLSupported, setWebGLSupported] = useState(true);
+
+  useEffect(() => {
+    setWebGLSupported(isWebGLAvailable());
+  }, []);
+
+  if (!webGLSupported) {
+    return <FallbackBackground />;
+  }
+
   return (
-    <div className="w-full h-screen relative">
-      <Canvas
-        shadows
-        gl={{ antialias: true, alpha: true }}
-        className="bg-transparent"
-      >
-        <Suspense fallback={null}>
-          <Scene />
-        </Suspense>
-      </Canvas>
-    </div>
+    <Scene3DErrorBoundary fallback={<FallbackBackground />}>
+      <div className="w-full h-screen relative">
+        <Canvas
+          shadows
+          gl={{ antialias: true, alpha: true }}
+          className="bg-transparent"
+          onCreated={({ gl }) => {
+            gl.setClearColor(0x000000, 0);
+          }}
+        >
+          <Suspense fallback={null}>
+            <Scene />
+          </Suspense>
+        </Canvas>
+      </div>
+    </Scene3DErrorBoundary>
   );
 };
 
