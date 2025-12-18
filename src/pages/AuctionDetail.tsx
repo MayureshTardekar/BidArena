@@ -1,11 +1,14 @@
 import Header from '@/components/Header';
 import LoginPromptDialog from '@/components/LoginPromptDialog';
+import WatchlistButton from '@/components/WatchlistButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { fetchAuctionById, placeBid } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Clock, Gavel, TrendingUp, User } from 'lucide-react';
+import { useLiveAuction } from '@/hooks/useLiveAuction';
+import { ArrowLeft, Clock, Gavel, TrendingUp, User, Zap, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -20,6 +23,12 @@ const AuctionDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
+  // Real-time polling for live updates
+  const { data: liveData, newBidReceived, refresh } = useLiveAuction(id, {
+    enabled: auction?.status === 'ACTIVE',
+    pollInterval: 5000
+  });
+
   useEffect(() => {
     if (id) {
       fetchAuctionById(id)
@@ -30,6 +39,28 @@ const AuctionDetail = () => {
         .catch(() => setLoading(false));
     }
   }, [id]);
+
+  // Update auction with live data
+  useEffect(() => {
+    if (liveData?.auction && auction) {
+      setAuction((prev: any) => ({
+        ...prev,
+        currentBid: liveData.auction.currentBid,
+        status: liveData.auction.status,
+        endTime: liveData.auction.endTime
+      }));
+    }
+  }, [liveData]);
+
+  // Show toast when new bid received
+  useEffect(() => {
+    if (newBidReceived && liveData?.latestBid) {
+      toast({
+        title: '🔥 New Bid!',
+        description: `${liveData.latestBid.bidder?.username || 'Someone'} bid $${liveData.latestBid.amount}`,
+      });
+    }
+  }, [newBidReceived, liveData?.latestBid]);
 
   const handlePlaceBid = async () => {
     if (!bidAmount || !id) return;
@@ -47,6 +78,7 @@ const AuctionDetail = () => {
         description: `Your bid of $${bidAmount} has been placed successfully`,
       });
       // Refresh auction data
+      refresh();
       const updated = await fetchAuctionById(id);
       setAuction(updated);
       setBidAmount('');
@@ -92,14 +124,28 @@ const AuctionDetail = () => {
       <Header />
       
       <div className="container mx-auto px-6 py-24">
-        <Button 
-          variant="ghost" 
-          onClick={() => navigate('/')}
-          className="mb-8"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Auctions
-        </Button>
+        <div className="flex items-center justify-between mb-8">
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate('/')}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Auctions
+          </Button>
+          
+          {/* Live indicator */}
+          {auction.status === 'ACTIVE' && (
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/30 animate-pulse">
+                <Zap className="w-3 h-3 mr-1" />
+                LIVE
+              </Badge>
+              <Button variant="ghost" size="sm" onClick={refresh}>
+                <RefreshCw className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           {/* Image */}
@@ -113,6 +159,21 @@ const AuctionDetail = () => {
               <Clock className="w-4 h-4 mr-2 text-primary" />
               <span className="font-semibold">{hoursLeft}h {minutesLeft}m left</span>
             </div>
+            
+            {/* Watchlist button */}
+            <div className="absolute top-4 left-4">
+              <WatchlistButton auctionId={auction.id} size="default" className="bg-background/90 backdrop-blur" />
+            </div>
+
+            {/* New bid indicator */}
+            {newBidReceived && (
+              <div className="absolute bottom-4 left-4 right-4 bg-primary/90 backdrop-blur text-primary-foreground px-4 py-3 rounded-lg animate-bounce">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-5 h-5" />
+                  <span className="font-semibold">New bid received!</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Details */}
@@ -124,12 +185,15 @@ const AuctionDetail = () => {
 
             {/* Stats */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-4">
+              <div className={`bg-card/50 backdrop-blur-sm border rounded-xl p-4 transition-all ${newBidReceived ? 'border-primary shadow-lg shadow-primary/20' : 'border-border'}`}>
                 <div className="flex items-center text-muted-foreground mb-1">
                   <TrendingUp className="w-4 h-4 mr-2" />
                   Current Bid
                 </div>
                 <div className="text-3xl font-bold text-primary">${auction.currentBid}</div>
+                {liveData?.bidCount !== undefined && (
+                  <p className="text-xs text-muted-foreground mt-1">{liveData.bidCount} bids</p>
+                )}
               </div>
               <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-4">
                 <div className="flex items-center text-muted-foreground mb-1">

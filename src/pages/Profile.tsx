@@ -1,0 +1,351 @@
+import Header from '@/components/Header';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/contexts/AuthContext';
+import { fetchMyBids, fetchWonAuctions, fetchMyAuctions } from '@/lib/api';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  User, 
+  Trophy, 
+  Gavel, 
+  Settings, 
+  Clock, 
+  TrendingUp,
+  Package,
+  CheckCircle,
+  XCircle
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+interface BidHistory {
+  id: string;
+  amount: string;
+  timestamp: string;
+  auction: {
+    id: string;
+    title: string;
+    status: string;
+    currentBid: string;
+    imageUrl?: string;
+  };
+}
+
+interface WonAuction {
+  id: string;
+  title: string;
+  currentBid: string;
+  endTime: string;
+  imageUrl?: string;
+}
+
+const Profile = () => {
+  const { user, logout } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [bids, setBids] = useState<BidHistory[]>([]);
+  const [wonAuctions, setWonAuctions] = useState<WonAuction[]>([]);
+  const [myAuctions, setMyAuctions] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState('bids');
+
+  useEffect(() => {
+    loadProfileData();
+  }, []);
+
+  const loadProfileData = async () => {
+    setLoading(true);
+    try {
+      const [bidsData, wonData, auctionsData] = await Promise.all([
+        fetchMyBids().catch(() => ({ bids: [] })),
+        fetchWonAuctions().catch(() => ({ auctions: [] })),
+        fetchMyAuctions().catch(() => ({ auctions: [] }))
+      ]);
+      
+      setBids(bidsData.bids || []);
+      setWonAuctions(wonData.auctions || []);
+      setMyAuctions(auctionsData.auctions || []);
+    } catch (error) {
+      console.error('Failed to load profile data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+    toast({
+      title: 'Logged Out',
+      description: 'You have been successfully logged out',
+    });
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  // Stats
+  const totalBids = bids.length;
+  const wonCount = wonAuctions.length;
+  const activeBids = bids.filter(b => b.auction?.status === 'ACTIVE').length;
+  const createdAuctions = myAuctions.length;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
+      <Header />
+      
+      <div className="container mx-auto px-6 pt-32 pb-12">
+        {/* Profile Header */}
+        <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-8 mb-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+            <div className="w-24 h-24 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center">
+              <User className="w-12 h-12 text-primary-foreground" />
+            </div>
+            <div className="flex-1">
+              <h1 className="text-3xl font-bold mb-1">{user?.username || 'User'}</h1>
+              <p className="text-muted-foreground">{user?.email}</p>
+            </div>
+            <Button variant="outline" onClick={handleLogout}>
+              Sign Out
+            </Button>
+          </div>
+
+          {/* Stats Row */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+            <div className="bg-background/50 rounded-lg p-4 text-center">
+              <Gavel className="w-6 h-6 mx-auto mb-2 text-primary" />
+              <p className="text-2xl font-bold">{totalBids}</p>
+              <p className="text-sm text-muted-foreground">Total Bids</p>
+            </div>
+            <div className="bg-background/50 rounded-lg p-4 text-center">
+              <Clock className="w-6 h-6 mx-auto mb-2 text-yellow-500" />
+              <p className="text-2xl font-bold">{activeBids}</p>
+              <p className="text-sm text-muted-foreground">Active Bids</p>
+            </div>
+            <div className="bg-background/50 rounded-lg p-4 text-center">
+              <Trophy className="w-6 h-6 mx-auto mb-2 text-green-500" />
+              <p className="text-2xl font-bold">{wonCount}</p>
+              <p className="text-sm text-muted-foreground">Auctions Won</p>
+            </div>
+            <div className="bg-background/50 rounded-lg p-4 text-center">
+              <Package className="w-6 h-6 mx-auto mb-2 text-blue-500" />
+              <p className="text-2xl font-bold">{createdAuctions}</p>
+              <p className="text-sm text-muted-foreground">Created</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="bg-card/50 border border-border">
+            <TabsTrigger value="bids" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Gavel className="w-4 h-4 mr-2" />
+              Bid History
+            </TabsTrigger>
+            <TabsTrigger value="won" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Trophy className="w-4 h-4 mr-2" />
+              Won Auctions
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Settings className="w-4 h-4 mr-2" />
+              Settings
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Bid History Tab */}
+          <TabsContent value="bids" className="space-y-4">
+            {loading ? (
+              <div className="text-center py-12">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : bids.length === 0 ? (
+              <div className="text-center py-12 bg-card/50 border border-border rounded-xl">
+                <Gavel className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+                <p className="text-muted-foreground">No bids placed yet</p>
+                <Button 
+                  variant="outline" 
+                  className="mt-4"
+                  onClick={() => navigate('/')}
+                >
+                  Browse Auctions
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {bids.map((bid) => (
+                  <div 
+                    key={bid.id}
+                    className="bg-card/50 border border-border rounded-xl p-4 flex items-center gap-4 hover:border-primary/50 transition-colors cursor-pointer"
+                    onClick={() => navigate(`/auction/${bid.auction?.id}`)}
+                  >
+                    <div className="w-16 h-16 bg-muted rounded-lg overflow-hidden flex-shrink-0">
+                      {bid.auction?.imageUrl ? (
+                        <img 
+                          src={bid.auction.imageUrl} 
+                          alt={bid.auction.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Package className="w-6 h-6 text-muted-foreground" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold truncate">{bid.auction?.title || 'Unknown Auction'}</h3>
+                      <p className="text-sm text-muted-foreground">{formatDate(bid.timestamp)}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-bold text-primary">${bid.amount}</p>
+                      <div className="flex items-center gap-1 text-xs">
+                        {bid.auction?.status === 'ACTIVE' ? (
+                          <>
+                            <Clock className="w-3 h-3 text-yellow-500" />
+                            <span className="text-yellow-500">Active</span>
+                          </>
+                        ) : bid.amount === bid.auction?.currentBid ? (
+                          <>
+                            <CheckCircle className="w-3 h-3 text-green-500" />
+                            <span className="text-green-500">Winning</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="w-3 h-3 text-red-500" />
+                            <span className="text-red-500">Outbid</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Won Auctions Tab */}
+          <TabsContent value="won" className="space-y-4">
+            {loading ? (
+              <div className="text-center py-12">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : wonAuctions.length === 0 ? (
+              <div className="text-center py-12 bg-card/50 border border-border rounded-xl">
+                <Trophy className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+                <p className="text-muted-foreground">No auctions won yet</p>
+                <p className="text-sm text-muted-foreground mt-1">Keep bidding to win!</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {wonAuctions.map((auction) => (
+                  <div 
+                    key={auction.id}
+                    className="bg-card/50 border border-border rounded-xl overflow-hidden hover:border-green-500/50 transition-colors cursor-pointer"
+                    onClick={() => navigate(`/auction/${auction.id}`)}
+                  >
+                    <div className="h-32 bg-muted relative">
+                      {auction.imageUrl ? (
+                        <img 
+                          src={auction.imageUrl} 
+                          alt={auction.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Package className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="absolute top-2 right-2 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                        <Trophy className="w-3 h-3" />
+                        Won
+                      </div>
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-semibold truncate">{auction.title}</h3>
+                      <p className="text-lg font-bold text-primary mt-1">${auction.currentBid}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Won on {formatDate(auction.endTime)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Settings Tab */}
+          <TabsContent value="settings">
+            <div className="bg-card/50 border border-border rounded-xl p-6 space-y-6">
+              <div>
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <User className="w-5 h-5" />
+                  Account Information
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="username">Username</Label>
+                    <Input 
+                      id="username" 
+                      value={user?.username || ''} 
+                      disabled 
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input 
+                      id="email" 
+                      value={user?.email || ''} 
+                      disabled 
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-border pt-6">
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <Settings className="w-5 h-5" />
+                  Preferences
+                </h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Email Notifications</p>
+                      <p className="text-sm text-muted-foreground">Receive emails about bids and auctions</p>
+                    </div>
+                    <Button variant="outline" size="sm">Manage</Button>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Watchlist Alerts</p>
+                      <p className="text-sm text-muted-foreground">Get notified when watched auctions update</p>
+                    </div>
+                    <Button variant="outline" size="sm">Configure</Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-border pt-6">
+                <h3 className="text-lg font-semibold mb-4 text-destructive">Danger Zone</h3>
+                <Button variant="destructive" onClick={handleLogout}>
+                  Sign Out of Account
+                </Button>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+export default Profile;
