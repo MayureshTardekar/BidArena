@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
+import PasswordStrength from '@/components/PasswordStrength';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -191,6 +192,7 @@ const Auth = () => {
                     )}
                   </Button>
                 </div>
+                {!isLogin && <PasswordStrength password={formData.password} />}
                 {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
               </div>
 
