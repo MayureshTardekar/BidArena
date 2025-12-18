@@ -9,11 +9,14 @@ export function useAuctions(status: string = 'ACTIVE') {
   useEffect(() => {
     fetchAuctions({ status })
       .then(data => {
-        setAuctions(data);
+        // Ensure data is always an array
+        const auctionsArray = Array.isArray(data) ? data : (data?.auctions || data?.data || []);
+        setAuctions(auctionsArray);
         setLoading(false);
       })
       .catch(err => {
         setError(err.message);
+        setAuctions([]); // Reset to empty array on error
         setLoading(false);
       });
   }, [status]);
@@ -22,11 +25,13 @@ export function useAuctions(status: string = 'ACTIVE') {
     setLoading(true);
     fetchAuctions({ status })
       .then(data => {
-        setAuctions(data);
+        const auctionsArray = Array.isArray(data) ? data : (data?.auctions || data?.data || []);
+        setAuctions(auctionsArray);
         setLoading(false);
       })
       .catch(err => {
         setError(err.message);
+        setAuctions([]); // Reset to empty array on error
         setLoading(false);
       });
   };
