@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { createAuction } from '@/lib/api';
-import { ArrowLeft, ImageIcon, Clock, DollarSign, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ImageIcon, Clock, DollarSign, TrendingUp, Tag } from 'lucide-react';
 import ImageUpload from '@/components/ImageUpload';
+import { categories } from '@/components/CategoryFilter';
 
 const CreateAuction = () => {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ const CreateAuction = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    category: 'electronics',
     imageUrl: '',
     startPrice: '',
     reservePrice: '',
@@ -63,6 +65,7 @@ const CreateAuction = () => {
       const auction = await createAuction({
         title: formData.title,
         description: formData.description,
+        category: formData.category,
         imageUrl: formData.imageUrl,
         startPrice: formData.startPrice,
         reservePrice: formData.reservePrice,
@@ -149,6 +152,34 @@ const CreateAuction = () => {
                     className={`bg-muted/50 ${errors.description ? 'border-destructive' : ''}`}
                   />
                   {errors.description && <p className="text-xs text-destructive mt-1">{errors.description}</p>}
+                </div>
+
+                {/* Category */}
+                <div>
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Tag className="w-4 h-4 text-primary" />
+                    Category *
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {categories.filter(c => c.id !== 'all').map((category) => (
+                      <button
+                        key={category.id}
+                        type="button"
+                        onClick={() => updateField('category', category.id)}
+                        className={`
+                          flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium
+                          transition-all duration-200
+                          ${formData.category === category.id
+                            ? `bg-gradient-to-r ${category.color} text-white shadow-md`
+                            : 'bg-muted/50 border border-border hover:border-primary/50'
+                          }
+                        `}
+                      >
+                        {category.icon}
+                        <span className="truncate">{category.name}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Pricing Section */}

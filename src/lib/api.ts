@@ -85,6 +85,7 @@ export async function fetchAuctionById(id: string) {
 export async function createAuction(data: {
   title: string;
   description?: string;
+  category?: string;
   startPrice: string;
   reservePrice?: string;
   minIncrement: string;
