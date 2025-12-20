@@ -2,170 +2,103 @@
 
 > A modern real-time auction platform built with React, TypeScript, and Node.js
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Node](https://img.shields.io/badge/node-18%2B-green.svg)
-![TypeScript](https://img.shields.io/badge/typescript-5.0-blue.svg)
-![React](https://img.shields.io/badge/react-18.3-61dafb.svg)
+[![Live Demo](https://img.shields.io/badge/demo-live-green.svg?style=for-the-badge&logo=vercel)](https://bidarena-git-main-mayuresh0512s-projects.vercel.app/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+![Node](https://img.shields.io/badge/node-18%2B-green.svg?style=flat-square)
+![TypeScript](https://img.shields.io/badge/typescript-5.0-blue.svg?style=flat-square)
+![React](https://img.shields.io/badge/react-18.3-61dafb.svg?style=flat-square)
+
+## 🌐 Live Demo
+**Check out the live application here:**  
+👉 [**https://bidarena-git-main-mayuresh0512s-projects.vercel.app/**](https://bidarena-git-main-mayuresh0512s-projects.vercel.app/)
+
+---
 
 ## 📋 Overview
 
-BidArena is a full-stack auction platform where users can create auctions, place bids, manage orders, and track their activity. Built as part of a Web Technologies course project.
+BidArena is a full-stack auction platform where users can create auctions, place bids in real-time, manage orders, and track their activity. It features a secure authentication system, live bidding updates, and a comprehensive user dashboard.
 
-## ✨ Features
+## ✨ Key Features
 
 | Feature | Description |
 |---------|-------------|
 | 🔐 **Authentication** | Secure JWT-based auth with bcrypt password hashing |
-| 🏷️ **Auctions** | Create, edit, and browse auctions with categories |
-| 💰 **Bidding** | Place bids with validation and outbid notifications |
-| 📦 **Orders** | Complete order lifecycle from win to delivery |
-| 💳 **Payments** | Mock payment gateway integration |
-| ⭐ **Reviews** | User reputation system with ratings |
-| 🔔 **Notifications** | Updates for bids, wins, and activity |
-| 🖼️ **Image Upload** | Cloudinary integration for auction images |
+| 🏷️ **Auctions** | Create, edit, and browse auctions with categories & search |
+| 💰 **Real-time Bidding** | Place bids with instant validation and dynamic updates |
+| 📦 **Order Management** | Complete order lifecycle: Won -> Paid -> Shipped -> Delivered |
+| 👤 **User Dashboard** | Track active bids, won auctions, and sales history |
+| 🗑️ **Account Deletion** | "Danger Zone" to permanently delete account & data |
+| 📱 **Responsive Design** | Fully optimized for mobile, tablet, and desktop |
+| 🔔 **Notifications** | Updates for outbids, wins, and auction activity |
 
 ## 🛠️ Tech Stack
 
 ### Frontend
-| Technology | Purpose |
-|------------|---------|
-| React 18 | UI Framework |
-| TypeScript | Type Safety |
-| Vite | Build Tool |
-| TanStack Query | Data Fetching |
-| Tailwind CSS | Styling |
-| Shadcn UI | Component Library |
-| React Router | Navigation |
+*   **Framework:** React 18, Vite
+*   **Language:** TypeScript
+*   **Styling:** Tailwind CSS, Shadcn UI
+*   **State/Data:** TanStack Query
+*   **Routing:** React Router DOM
 
 ### Backend
-| Technology | Purpose |
-|------------|---------|
-| Node.js | Runtime |
-| Express | Web Framework |
-| Prisma | ORM |
-| MongoDB | Database |
-| JWT | Authentication |
-| Cloudinary | Image Storage |
+*   **Runtime:** Node.js
+*   **Framework:** Express.js
+*   **Database:** MongoDB (via Prisma ORM)
+*   **Deployment:** Vercel Serverless Functions
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Run Locally)
 
 ### Prerequisites
-- Node.js 18+
-- MongoDB (local or Atlas)
-- Cloudinary account (for image uploads)
+*   Node.js 18+
+*   MongoDB (Local or Atlas URL)
 
 ### Installation
 
-```bash
-# Clone repository
-git clone https://github.com/yourusername/BidArena.git
-cd BidArena
+1.  **Clone repository**
+    ```bash
+    git clone https://github.com/MayureshTardekar/BidArena1.git
+    cd BidArena1/simple-start-page
+    ```
 
-# Install frontend dependencies
-npm install
+2.  **Install Frontend Dependencies**
+    ```bash
+    npm install
+    ```
 
-# Install backend dependencies
-cd backend && npm install
+3.  **Install Backend Dependencies**
+    ```bash
+    cd backend
+    npm install
+    cd ..
+    ```
 
-# Configure environment
-cp .env.example .env
-# Edit .env with your credentials
+4.  **Configure Environment**
+    Create a `backend/.env` file:
+    ```env
+    DATABASE_URL="mongodb+srv://..."
+    JWT_SECRET="your_secret_key"
+    ```
 
-# Setup database
-npx prisma generate
-npx prisma db push
+5.  **Start Development Servers**
+    ```bash
+    # Run Frontend
+    npm run dev
 
-# Start development servers
-cd .. && npm run dev          # Frontend (Terminal 1)
-cd backend && npm run dev     # Backend (Terminal 2)
-```
-
-## ⚙️ Environment Variables
-
-Create `backend/.env` with the following:
-
-```env
-# Database
-DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/bidarena"
-
-# Authentication
-JWT_SECRET="your-super-secret-jwt-key"
-JWT_EXPIRES_IN="7d"
-
-# Server
-PORT=3001
-NODE_ENV=development
-
-# Cloudinary (for image uploads)
-CLOUDINARY_CLOUD_NAME="your-cloud-name"
-CLOUDINARY_API_KEY="your-api-key"
-CLOUDINARY_API_SECRET="your-api-secret"
-```
+    # Run Backend (in new terminal)
+    cd backend
+    npm run dev
+    ```
 
 ## 📡 API Endpoints
 
-### Authentication
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `POST` | `/api/auth/register` | Register new user |
 | `POST` | `/api/auth/login` | Login user |
-| `GET` | `/api/auth/me` | Get current user |
-
-### Auctions
-| Method | Endpoint | Description |
-|--------|----------|-------------|
+| `DELETE`| `/api/users/me` | Delete account (New) |
 | `GET` | `/api/auctions` | List all auctions |
-| `POST` | `/api/auctions` | Create auction |
-| `GET` | `/api/auctions/:id` | Get auction details |
 | `POST` | `/api/auctions/:id/bids` | Place bid |
 
-### Orders & Notifications
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/orders` | Get user orders |
-| `GET` | `/api/notifications` | Get notifications |
-
-## 📁 Project Structure
-
-```
-BidArena/
-├── backend/
-│   ├── src/
-│   │   ├── routes/           # API route handlers
-│   │   ├── middleware/       # Auth & validation middleware
-│   │   ├── services/         # Business logic
-│   │   └── validators/       # Zod validation schemas
-│   └── prisma/               # Database schema & migrations
-├── src/
-│   ├── components/           # React components
-│   │   └── ui/               # Shadcn UI components
-│   ├── pages/                # Page components
-│   ├── contexts/             # React contexts (Auth, etc.)
-│   ├── hooks/                # Custom React hooks
-│   └── lib/                  # Utilities & API client
-├── public/                   # Static assets
-└── vercel.json               # Deployment config
-```
-
-## 🔒 Security Features
-
-- ✅ JWT token authentication
-- ✅ Password hashing with bcrypt
-- ✅ CORS protection
-- ✅ Helmet security headers
-- ✅ Input validation with Zod
-- ✅ Rate limiting
-
-## 🌐 Deployment
-
-The application is deployed on Vercel with:
-- Frontend: Static build served from `/dist`
-- Backend: Serverless functions at `/api/*`
-
 ## 📄 License
-
-MIT License - See [LICENSE](./LICENSE) for details.
-
----
-
-
+MIT License.
+Developed by Mayuresh Tardekar
