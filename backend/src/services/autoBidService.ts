@@ -30,6 +30,7 @@ export async function processAutoBids(
             where: { id: auctionId },
             select: {
                 id: true,
+                title: true,
                 currentBid: true,
                 minIncrement: true,
                 status: true,
@@ -194,8 +195,6 @@ export async function processAutoBids(
                     // Recursively process auto-bids for this new bid (in case other auto-bids need to respond)
                     // But only if this bid didn't exceed other auto-bids' maxAmount
                     // We'll let the next bid trigger this again to avoid infinite loops
-                }, {
-                    isolationLevel: 'Serializable'
                 });
 
                 // After successful auto-bid, check if we need to process more auto-bids
