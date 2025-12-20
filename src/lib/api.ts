@@ -608,3 +608,18 @@ export async function uploadImage(file: File) {
   const data = await res.json();
   return data.imageUrl;
 }
+
+/**
+ * Claim daily funds (₹20,000)
+ */
+export async function claimDailyFunds() {
+  const res = await fetch(`${API_URL}/users/claim`, {
+    method: 'POST',
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to claim daily funds');
+  }
+  return res.json();
+}

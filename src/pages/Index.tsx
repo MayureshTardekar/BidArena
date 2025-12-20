@@ -111,11 +111,27 @@ const Index = () => {
   const isUsingDemoData = error || (!loading && auctions.length === 0);
   const displayAuctions = isUsingDemoData ? DEMO_AUCTIONS : auctions;
 
-  // Filter auctions based on search and category
+  // Filter auctions based on search, category, and time-based validation
   const filteredAuctions = useMemo(() => {
     if (!Array.isArray(displayAuctions)) return [];
     
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    
     return displayAuctions.filter((auction: any) => {
+      const endTime = new Date(auction.endTime);
+      
+      // For ACTIVE/Live tab: must have endTime in future AND status ACTIVE
+      if (statusFilter === 'ACTIVE') {
+        if (endTime <= now) return false; // Skip expired ones
+      }
+      
+      // For ENDED tab: only show auctions ended within last 30 days
+      if (statusFilter === 'ENDED') {
+        if (endTime >= now) return false; // Skip still active ones
+        if (endTime < thirtyDaysAgo) return false; // Skip older than 30 days
+      }
+      
       // Search filter
       const matchesSearch = searchQuery === '' || 
         auction.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -127,7 +143,7 @@ const Index = () => {
       
       return matchesSearch && matchesCategory;
     });
-  }, [displayAuctions, searchQuery, selectedCategory]);
+  }, [displayAuctions, searchQuery, selectedCategory, statusFilter]);
 
   const activeFiltersCount = (searchQuery ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
 
@@ -380,7 +396,7 @@ const Index = () => {
         </div>
       </section>
       
-      {/* Live Auctions Section */}
+      {/* Live Auctions Section - Only 3 auctions, no filters */}
       <section id="live-auctions" className="py-24 bg-background relative z-10">
         <div className="container mx-auto px-6">
           <div className="text-center mb-12">
@@ -390,51 +406,6 @@ const Index = () => {
             <p className="text-muted-foreground">
               Bid on exclusive items happening right now.
             </p>
-          </div>
-
-          {/* Search and Filters - Single Row Layout */}
-          <div className="max-w-6xl mx-auto mb-8">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4">
-              {/* Search Bar - Takes remaining space */}
-              <div className="flex-1">
-                <SearchBar 
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  placeholder="Search by title or description..."
-                />
-              </div>
-              
-              {/* Status Toggle (Live/Expired) */}
-              <StatusFilter 
-                value={statusFilter}
-                onChange={setStatusFilter}
-              />
-              
-              {/* Category Dropdown */}
-              <CategoryFilter 
-                selected={selectedCategory}
-                onChange={setSelectedCategory}
-              />
-            </div>
-
-            {/* Active filters indicator */}
-            {activeFiltersCount > 0 && (
-              <div className="flex items-center justify-between bg-card/30 border border-border rounded-lg px-4 py-2">
-                <span className="text-sm text-muted-foreground">
-                  <SlidersHorizontal className="w-4 h-4 inline mr-2" />
-                  {filteredAuctions.length} result{filteredAuctions.length !== 1 ? 's' : ''} found
-                  {searchQuery && <span className="ml-2">for "{searchQuery}"</span>}
-                  {selectedCategory !== 'all' && (
-                    <span className="ml-2">
-                      in {categories.find(c => c.id === selectedCategory)?.name}
-                    </span>
-                  )}
-                </span>
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                  Clear all
-                </Button>
-              </div>
-            )}
           </div>
 
           {loading ? (
@@ -448,29 +419,25 @@ const Index = () => {
                   </Badge>
                 </div>
               )}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                {Array.isArray(filteredAuctions) && filteredAuctions.slice(0, 3).map((auction: any) => (
                   <AuctionCard key={auction.id} auction={auction} />
                 ))}
-              {filteredAuctions.length === 0 && (
-                <div className="col-span-3 text-center py-20">
-                  <Search className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
-                  <h3 className="text-xl font-semibold mb-2">No auctions found</h3>
-                  <p className="text-muted-foreground mb-4">
-                    {searchQuery || selectedCategory !== 'all' 
-                      ? "Try adjusting your search or filters"
-                      : "Be the first to create one!"}
-                  </p>
-                  {(searchQuery || selectedCategory !== 'all') && (
-                    <Button variant="outline" onClick={clearFilters}>
-                      Clear Filters
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
+              </div>
+              
+              {/* View All CTA */}
+              <div className="text-center mt-10">
+                <Button 
+                  size="lg"
+                  variant="outline"
+                  className="border-primary text-primary hover:bg-primary/10"
+                  onClick={() => navigate('/auth')}
+                >
+                  View All Auctions
+                </Button>
+              </div>
             </>
-            )}
+          )}
         </div>
       </section>
 
@@ -618,7 +585,7 @@ const Index = () => {
               className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-xl px-12 py-7 glow-primary hover:opacity-90 transition-opacity"
               onClick={() => navigate('/auth')}
             >
-              Create Free Account
+              Create Account
             </Button>
           </div>
         </div>
