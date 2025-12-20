@@ -33,7 +33,8 @@ export async function processAutoBids(
                 currentBid: true,
                 minIncrement: true,
                 status: true,
-                endTime: true
+                endTime: true,
+                title: true // Added for notification usage
             }
         });
 
@@ -72,7 +73,7 @@ export async function processAutoBids(
         // Process each active auto-bid
         for (const autoBid of activeAutoBids) {
             const maxAmount = parseFloat(autoBid.maxAmount!);
-            
+
             // Check if auto-bid is still valid (maxAmount > current bid)
             if (maxAmount <= currentBidAmount) {
                 continue; // Auto-bid max reached, skip
@@ -194,8 +195,6 @@ export async function processAutoBids(
                     // Recursively process auto-bids for this new bid (in case other auto-bids need to respond)
                     // But only if this bid didn't exceed other auto-bids' maxAmount
                     // We'll let the next bid trigger this again to avoid infinite loops
-                }, {
-                    isolationLevel: 'Serializable'
                 });
 
                 // After successful auto-bid, check if we need to process more auto-bids
