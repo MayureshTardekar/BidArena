@@ -30,6 +30,7 @@ export async function processAutoBids(
             where: { id: auctionId },
             select: {
                 id: true,
+                title: true,
                 currentBid: true,
                 minIncrement: true,
                 status: true,
