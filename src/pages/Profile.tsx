@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchMyBids, fetchWonAuctions, fetchMyAuctions } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
+import { useTheme } from 'next-themes';
 import { 
   User, 
   Trophy, 
@@ -15,7 +16,9 @@ import {
   TrendingUp,
   Package,
   CheckCircle,
-  XCircle
+  XCircle,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -44,12 +47,18 @@ interface WonAuction {
 const Profile = () => {
   const { user, logout } = useAuth();
   const { toast } = useToast();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [bids, setBids] = useState<BidHistory[]>([]);
   const [wonAuctions, setWonAuctions] = useState<WonAuction[]>([]);
   const [myAuctions, setMyAuctions] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState('bids');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     loadProfileData();
@@ -331,9 +340,32 @@ const Profile = () => {
                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                   <Settings className="w-5 h-5" />
                   Preferences
-                  <span className="text-[10px] font-normal text-muted-foreground bg-muted px-1.5 py-0.5 rounded">beta</span>
                 </h3>
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Theme</p>
+                      <p className="text-sm text-muted-foreground">Switch between light and dark mode</p>
+                    </div>
+                    {mounted && (
+                      <div className="flex gap-2">
+                        <Button 
+                          variant={theme === 'light' ? 'default' : 'outline'} 
+                          size="sm"
+                          onClick={() => setTheme('light')}
+                        >
+                          <Sun className="w-4 h-4 mr-1" /> Light
+                        </Button>
+                        <Button 
+                          variant={theme === 'dark' ? 'default' : 'outline'} 
+                          size="sm"
+                          onClick={() => setTheme('dark')}
+                        >
+                          <Moon className="w-4 h-4 mr-1" /> Dark
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Email Notifications</p>
