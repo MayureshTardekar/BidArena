@@ -177,4 +177,11 @@ const startServer = async () => {
   }
 };
 
-startServer();
+// Export app for Vercel
+export default app;
+
+// Only start the server if we're not in a Vercel environment
+// or if we want to force it (e.g. for Render/Railway if we ever switch)
+if (!process.env.VERCEL) {
+  startServer();
+}
