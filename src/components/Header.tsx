@@ -36,16 +36,18 @@ const Header = () => {
           <span className="text-2xl font-bold text-gradient-primary">BidArena</span>
         </div>
         
-        <div className="hidden md:flex items-center space-x-8">
-          <a href="#features" className="text-foreground/80 hover:text-primary transition-colors">Features</a>
-          <a href="#how-it-works" className="text-foreground/80 hover:text-primary transition-colors">How It Works</a>
-          <button 
-            onClick={() => navigate('/')}
-            className="text-foreground/80 hover:text-primary transition-colors"
-          >
-            Browse Auctions
-          </button>
-        </div>
+        {!showAuthenticated && (
+          <div className="hidden md:flex items-center space-x-8">
+            <a href="#features" className="text-foreground/80 hover:text-primary transition-colors">Features</a>
+            <a href="#how-it-works" className="text-foreground/80 hover:text-primary transition-colors">How It Works</a>
+            <button 
+              onClick={() => navigate('/')}
+              className="text-foreground/80 hover:text-primary transition-colors"
+            >
+              Browse Auctions
+            </button>
+          </div>
+        )}
         
         <div className="flex items-center space-x-4">
           {showAuthenticated ? (

@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 import PasswordStrength from '@/components/PasswordStrength';
+import Footer from '@/components/Footer';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -102,110 +103,79 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-background/95 flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <Button
-          variant="ghost"
-          className="mb-6 text-muted-foreground hover:text-foreground"
-          onClick={() => navigate('/')}
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Home
-        </Button>
+    <div className="min-h-screen bg-gradient-to-b from-background to-background/95 flex flex-col">
+      <div className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md">
+          <Button
+            variant="ghost"
+            className="mb-6 text-muted-foreground hover:text-foreground"
+            onClick={() => navigate('/')}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Home
+          </Button>
 
-        <Card className="bg-card/50 backdrop-blur-sm border-border">
-          <CardHeader className="text-center">
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center glow-primary">
-                <span className="text-2xl font-bold text-primary-foreground">B</span>
+          <Card className="bg-card/50 backdrop-blur-sm border-border">
+            <CardHeader className="text-center">
+              <div className="flex items-center justify-center space-x-2 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center glow-primary">
+                  <span className="text-2xl font-bold text-primary-foreground">B</span>
+                </div>
+                <span className="text-2xl font-bold text-gradient-primary">BidArena</span>
               </div>
-              <span className="text-2xl font-bold text-gradient-primary">BidArena</span>
-            </div>
-            <CardTitle className="text-2xl">
-              {isLogin ? 'Welcome Back' : 'Create Account'}
-            </CardTitle>
-            <CardDescription>
-              {isLogin 
-                ? 'Sign in to your account to continue bidding' 
-                : 'Join BidArena and start winning auctions'}
-            </CardDescription>
-          </CardHeader>
+              <CardTitle className="text-2xl">
+                {isLogin ? 'Welcome Back' : 'Create Account'}
+              </CardTitle>
+              <CardDescription>
+                {isLogin 
+                  ? 'Sign in to your account to continue bidding' 
+                  : 'Join BidArena and start winning auctions'}
+              </CardDescription>
+            </CardHeader>
 
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="your@email.com"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className="bg-muted/50"
-                  disabled={loading}
-                />
-                {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-              </div>
-
-              {!isLogin && (
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="username">Username</Label>
+                  <Label htmlFor="email">Email</Label>
                   <Input
-                    id="username"
-                    name="username"
-                    type="text"
-                    placeholder="Choose a username"
-                    value={formData.username}
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="your@email.com"
+                    value={formData.email}
                     onChange={handleInputChange}
                     className="bg-muted/50"
                     disabled={loading}
                   />
-                  {errors.username && <p className="text-sm text-destructive">{errors.username}</p>}
+                  {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
                 </div>
-              )}
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={formData.password}
-                    onChange={handleInputChange}
-                    className="bg-muted/50 pr-10"
-                    disabled={loading}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </Button>
-                </div>
-                {!isLogin && <PasswordStrength password={formData.password} />}
-                {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-              </div>
+                {!isLogin && (
+                  <div className="space-y-2">
+                    <Label htmlFor="username">Username</Label>
+                    <Input
+                      id="username"
+                      name="username"
+                      type="text"
+                      placeholder="Choose a username"
+                      value={formData.username}
+                      onChange={handleInputChange}
+                      className="bg-muted/50"
+                      disabled={loading}
+                    />
+                    {errors.username && <p className="text-sm text-destructive">{errors.username}</p>}
+                  </div>
+                )}
 
-              {!isLogin && (
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm Password</Label>
+                  <Label htmlFor="password">Password</Label>
                   <div className="relative">
                     <Input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type={showConfirmPassword ? 'text' : 'password'}
+                      id="password"
+                      name="password"
+                      type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
-                      value={formData.confirmPassword}
+                      value={formData.password}
                       onChange={handleInputChange}
                       className="bg-muted/50 pr-10"
                       disabled={loading}
@@ -215,49 +185,83 @@ const Auth = () => {
                       variant="ghost"
                       size="icon"
                       className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      onClick={() => setShowPassword(!showPassword)}
                     >
-                      {showConfirmPassword ? (
+                      {showPassword ? (
                         <EyeOff className="h-4 w-4 text-muted-foreground" />
                       ) : (
                         <Eye className="h-4 w-4 text-muted-foreground" />
                       )}
                     </Button>
                   </div>
-                  {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
+                  {!isLogin && <PasswordStrength password={formData.password} />}
+                  {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
                 </div>
-              )}
 
-              <Button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold glow-primary"
-                disabled={loading}
-              >
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isLogin ? 'Sign In' : 'Create Account'}
-              </Button>
-            </form>
+                {!isLogin && (
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        value={formData.confirmPassword}
+                        onChange={handleInputChange}
+                        className="bg-muted/50 pr-10"
+                        disabled={loading}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                          <Eye className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </Button>
+                    </div>
+                    {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
+                  </div>
+                )}
 
-            <div className="mt-6 text-center">
-              <p className="text-muted-foreground text-sm">
-                {isLogin ? "Don't have an account?" : 'Already have an account?'}
-                <Button
-                  variant="link"
-                  className="text-primary pl-1"
-                  onClick={() => {
-                    setIsLogin(!isLogin);
-                    setErrors({});
-                    setShowPassword(false);
-                    setShowConfirmPassword(false);
-                  }}
+                <Button 
+                  type="submit" 
+                  className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold glow-primary"
+                  disabled={loading}
                 >
-                  {isLogin ? 'Sign up' : 'Sign in'}
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isLogin ? 'Sign In' : 'Create Account'}
                 </Button>
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+              </form>
+
+              <div className="mt-6 text-center">
+                <p className="text-muted-foreground text-sm">
+                  {isLogin ? "Don't have an account?" : 'Already have an account?'}
+                  <Button
+                    variant="link"
+                    className="text-primary pl-1"
+                    onClick={() => {
+                      setIsLogin(!isLogin);
+                      setErrors({});
+                      setShowPassword(false);
+                      setShowConfirmPassword(false);
+                    }}
+                  >
+                    {isLogin ? 'Sign up' : 'Sign in'}
+                  </Button>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
+      <Footer />
     </div>
   );
 };

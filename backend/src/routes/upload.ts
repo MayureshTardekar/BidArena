@@ -1,16 +1,24 @@
 /**
  * File Upload Routes
  * 
- * Handles image uploads for auctions
- * Currently using mock implementation - Cloudinary not configured yet
+ * Handles image uploads for auctions using Cloudinary
  */
 
+import { v2 as cloudinary } from 'cloudinary';
 import { Request, Response, Router } from 'express';
 import multer from 'multer';
+import streamifier from 'streamifier';
 import { authenticate } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
+
+// Configure Cloudinary
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
 // Configure multer for memory storage
 const storage = multer.memoryStorage();
@@ -29,9 +37,31 @@ const upload = multer({
 });
 
 /**
+ * Upload image to Cloudinary
+ */
+const uploadToCloudinary = (buffer: Buffer): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+            {
+                folder: 'bidarena',
+                resource_type: 'image'
+            },
+            (error: any, result: any) => {
+                if (error) {
+                    reject(error);
+                } else {
+                    resolve(result.secure_url);
+                }
+            }
+        );
+
+        streamifier.createReadStream(buffer).pipe(uploadStream);
+    });
+};
+
+/**
  * POST /upload
- * Upload an image file (MOCK - returns placeholder URL)
- * TODO: Configure Cloudinary for real uploads
+ * Upload an image file to Cloudinary
  */
 router.post('/', authenticate, upload.single('image'), asyncHandler(async (req: Request, res: Response) => {
     try {
@@ -39,14 +69,13 @@ router.post('/', authenticate, upload.single('image'), asyncHandler(async (req: 
             return res.status(400).json({ error: 'No image file provided' });
         }
 
-        // Mock upload - returns placeholder URL
-        // TODO: Replace with actual Cloudinary upload when configured
-        const imageUrl = `https://images.unsplash.com/photo-1579547621113-e4bb2a19bdd6?w=800&auto=format&fit=crop&q=60`;
+        // Upload to Cloudinary
+        const imageUrl = await uploadToCloudinary(req.file.buffer);
 
         res.json({
             success: true,
             imageUrl,
-            message: 'Image uploaded successfully (mock)'
+            message: 'Image uploaded successfully'
         });
     } catch (error: any) {
         console.error('Upload error:', error);

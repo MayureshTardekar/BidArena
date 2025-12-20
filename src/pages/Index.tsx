@@ -1,18 +1,98 @@
-import { useState, useMemo } from 'react';
 import AuctionCard from '@/components/AuctionCard';
+import CategoryFilter, { categories } from '@/components/CategoryFilter';
+import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import Hero3DScene from '@/components/Hero3DScene';
 import InfoCard from '@/components/InfoCard';
 import SearchBar from '@/components/SearchBar';
-import CategoryFilter, { categories } from '@/components/CategoryFilter';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useAuctions } from '@/hooks/useAuctions';
 import { useAuth } from '@/contexts/AuthContext';
-import { Activity, TrendingUp, Users, Zap, Search, SlidersHorizontal } from 'lucide-react';
+import { useAuctions } from '@/hooks/useAuctions';
+import { useStats } from '@/hooks/useStats';
+import { Activity, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+// Demo auction data for when backend is unavailable
+const DEMO_AUCTIONS = [
+  {
+    id: 'demo-1',
+    title: 'Vintage Rolex Submariner 1965',
+    description: 'Rare vintage timepiece in excellent condition',
+    currentBid: 12500,
+    startingPrice: 8000,
+    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400',
+    category: 'watches',
+    endTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+    bidCount: 24,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-2',
+    title: 'MacBook Pro M3 Max 16"',
+    description: 'Latest Apple laptop, sealed in box',
+    currentBid: 2800,
+    startingPrice: 2000,
+    imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400',
+    category: 'electronics',
+    endTime: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
+    bidCount: 15,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-3',
+    title: 'Abstract Oil Painting - Ocean Dreams',
+    description: 'Original artwork by contemporary artist',
+    currentBid: 4500,
+    startingPrice: 2500,
+    imageUrl: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400',
+    category: 'art',
+    endTime: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+    bidCount: 31,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-4',
+    title: 'Signed Michael Jordan Jersey',
+    description: 'Authenticated Bulls #23 jersey with COA',
+    currentBid: 8900,
+    startingPrice: 5000,
+    imageUrl: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=400',
+    category: 'sports',
+    endTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+    bidCount: 42,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-5',
+    title: 'First Edition Harry Potter Book',
+    description: 'Rare 1997 UK first edition, mint condition',
+    currentBid: 15000,
+    startingPrice: 10000,
+    imageUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',
+    category: 'collectibles',
+    endTime: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
+    bidCount: 18,
+    status: 'ACTIVE'
+  },
+  {
+    id: 'demo-6',
+    title: 'Herman Miller Eames Lounge Chair',
+    description: 'Classic mid-century modern furniture',
+    currentBid: 3200,
+    startingPrice: 2000,
+    imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400',
+    category: 'furniture',
+    endTime: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
+    bidCount: 9,
+    status: 'ACTIVE'
+  }
+];
 
 const Index = () => {
   const { auctions, loading, error } = useAuctions();
+  const { data: stats } = useStats();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   
@@ -20,11 +100,15 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
+  // Use demo data when backend is unavailable
+  const isUsingDemoData = error || (!loading && auctions.length === 0);
+  const displayAuctions = isUsingDemoData ? DEMO_AUCTIONS : auctions;
+
   // Filter auctions based on search and category
   const filteredAuctions = useMemo(() => {
-    if (!Array.isArray(auctions)) return [];
+    if (!Array.isArray(displayAuctions)) return [];
     
-    return auctions.filter((auction: any) => {
+    return displayAuctions.filter((auction: any) => {
       // Search filter
       const matchesSearch = searchQuery === '' || 
         auction.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -36,7 +120,7 @@ const Index = () => {
       
       return matchesSearch && matchesCategory;
     });
-  }, [auctions, searchQuery, selectedCategory]);
+  }, [displayAuctions, searchQuery, selectedCategory]);
 
   const activeFiltersCount = (searchQuery ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
 
@@ -45,6 +129,155 @@ const Index = () => {
     setSelectedCategory('all');
   };
 
+  // For authenticated users, show a clean auction dashboard
+  if (isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
+        <Header />
+        
+        {/* Dashboard Header */}
+        <section className="pt-24 pb-8 bg-gradient-to-b from-card/30 to-background">
+          <div className="container mx-auto px-6">
+            <div>
+              <h1 className="text-4xl font-bold mb-2">
+                Browse <span className="text-gradient-primary">Auctions</span>
+              </h1>
+              <p className="text-muted-foreground">
+                Discover and bid on exclusive items from our community
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Stats Bar */}
+        <section className="py-6 border-y border-border/50 bg-card/20">
+          <div className="container mx-auto px-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Activity className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{filteredAuctions.length}</p>
+                  <p className="text-xs text-muted-foreground">Live Auctions</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-secondary/10 rounded-lg flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5 text-secondary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{stats?.totalValue || '$0'}</p>
+                  <p className="text-xs text-muted-foreground">Total Value</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Users className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{stats?.activeBidders || '0'}</p>
+                  <p className="text-xs text-muted-foreground">Active Bidders</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-secondary/10 rounded-lg flex items-center justify-center">
+                  <Zap className="w-5 h-5 text-secondary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{stats?.winRate || '0%'}</p>
+                  <p className="text-xs text-muted-foreground">Win Rate</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Auctions Section */}
+        <section className="py-8">
+          <div className="container mx-auto px-6">
+            {/* Search and Filters */}
+            <div className="max-w-4xl mx-auto mb-8 space-y-6">
+              <SearchBar 
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search by title or description..."
+              />
+              
+              <div className="flex items-center justify-between gap-4">
+                <CategoryFilter 
+                  selected={selectedCategory}
+                  onChange={setSelectedCategory}
+                />
+              </div>
+
+              {/* Active filters indicator */}
+              {activeFiltersCount > 0 && (
+                <div className="flex items-center justify-between bg-card/30 border border-border rounded-lg px-4 py-2">
+                  <span className="text-sm text-muted-foreground">
+                    <SlidersHorizontal className="w-4 h-4 inline mr-2" />
+                    {filteredAuctions.length} result{filteredAuctions.length !== 1 ? 's' : ''} found
+                    {searchQuery && <span className="ml-2">for "{searchQuery}"</span>}
+                    {selectedCategory !== 'all' && (
+                      <span className="ml-2">
+                        in {categories.find(c => c.id === selectedCategory)?.name}
+                      </span>
+                    )}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={clearFilters}>
+                    Clear all
+                  </Button>
+                </div>
+              )}
+            </div>
+
+          {loading ? (
+             <div className="text-center py-20">Loading auctions...</div>
+          ) : (
+            <>
+              {isUsingDemoData && (
+                <div className="flex justify-center mb-6">
+                  <Badge variant="secondary" className="text-sm px-4 py-1">
+                    📋 Showing Demo Data — Connect backend for live auctions
+                  </Badge>
+                </div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
+                  <AuctionCard key={auction.id} auction={auction} />
+                ))}
+                {filteredAuctions.length === 0 && (
+                  <div className="col-span-full text-center py-20">
+                    <Search className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
+                    <h3 className="text-xl font-semibold mb-2">No auctions found</h3>
+                    <p className="text-muted-foreground mb-4">
+                      {searchQuery || selectedCategory !== 'all' 
+                        ? "Try adjusting your search or filters"
+                        : "Be the first to create one!"}
+                    </p>
+                    {(searchQuery || selectedCategory !== 'all') ? (
+                      <Button variant="outline" onClick={clearFilters}>
+                        Clear Filters
+                      </Button>
+                    ) : (
+                      <Button onClick={() => navigate('/create-auction')}>
+                        Create Your First Auction
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+          </div>
+        </section>
+
+        <Footer />
+      </div>
+    );
+  }
+
+  // For non-authenticated users, show the full landing page
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
       <Header />
@@ -72,7 +305,7 @@ const Index = () => {
             </h1>
             
             <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
-              Experience the thrill of competitive bidding in an immersive 3D environment. 
+              Experience the thrill of competitive bidding in an immersive environment. 
               Join thousands of bidders competing for exclusive items.
             </p>
             
@@ -80,10 +313,10 @@ const Index = () => {
               <Button 
                 size="lg" 
                 className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-lg px-8 py-6 glow-primary hover:opacity-90 transition-opacity"
-                onClick={() => navigate(isAuthenticated ? '/create-auction' : '/auth')}
+                onClick={() => navigate('/auth')}
               >
                 <Zap className="mr-2 h-5 w-5" />
-                {isAuthenticated ? 'Create Auction' : 'Start Bidding Now'}
+                Start Bidding Now
               </Button>
               <Button 
                 size="lg" 
@@ -98,9 +331,9 @@ const Index = () => {
         </div>
         
         {/* Floating Info Cards */}
-        <div className="absolute bottom-12 left-0 right-0 z-20">
+        <div className="absolute bottom-12 left-0 right-0 z-30">
           <div className="container mx-auto px-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-6xl mx-auto bg-background/80 backdrop-blur-sm rounded-2xl p-4">
               <InfoCard
                 title="Live Auctions"
                 value={String(filteredAuctions.length || 0)}
@@ -109,19 +342,19 @@ const Index = () => {
               />
               <InfoCard
                 title="Total Value"
-                value="$2.4M"
+                value={stats?.totalValue || '$0'}
                 icon={<TrendingUp className="w-6 h-6" />}
                 delay={0.2}
               />
               <InfoCard
                 title="Active Bidders"
-                value="8,934"
+                value={stats?.activeBidders || '0'}
                 icon={<Users className="w-6 h-6" />}
                 delay={0.4}
               />
               <InfoCard
                 title="Win Rate"
-                value="94%"
+                value={stats?.winRate || '0%'}
                 icon={<Zap className="w-6 h-6" />}
                 delay={0.6}
               />
@@ -179,15 +412,19 @@ const Index = () => {
 
           {loading ? (
              <div className="text-center py-20">Loading auctions...</div>
-          ) : error ? (
-             <div className="text-center py-20 text-muted-foreground">
-               No auctions available. Start the backend server to see live auctions.
-             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
-                <AuctionCard key={auction.id} auction={auction} />
-              ))}
+            <>
+              {isUsingDemoData && (
+                <div className="flex justify-center mb-6">
+                  <Badge variant="secondary" className="text-sm px-4 py-1">
+                    📋 Showing Demo Data — Connect backend for live auctions
+                  </Badge>
+                </div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
+                  <AuctionCard key={auction.id} auction={auction} />
+                ))}
               {filteredAuctions.length === 0 && (
                 <div className="col-span-3 text-center py-20">
                   <Search className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
@@ -205,7 +442,8 @@ const Index = () => {
                 </div>
               )}
             </div>
-          )}
+            </>
+            )}
         </div>
       </section>
 
@@ -351,30 +589,15 @@ const Index = () => {
             <Button 
               size="lg" 
               className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-xl px-12 py-7 glow-primary hover:opacity-90 transition-opacity"
-              onClick={() => navigate(isAuthenticated ? '/create-auction' : '/auth')}
+              onClick={() => navigate('/auth')}
             >
-              {isAuthenticated ? 'Create Your First Auction' : 'Create Free Account'}
+              Create Free Account
             </Button>
           </div>
         </div>
       </section>
       
-      {/* Footer */}
-      <footer className="py-12 border-t border-border">
-        <div className="container mx-auto px-6">
-          <div className="flex flex-col md:flex-row items-center justify-between">
-            <div className="flex items-center space-x-2 mb-4 md:mb-0">
-              <div className="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
-                <span className="text-xl font-bold text-primary-foreground">B</span>
-              </div>
-              <span className="text-xl font-bold text-gradient-primary">BidArena</span>
-            </div>
-            <p className="text-muted-foreground text-sm">
-              © 2024 BidArena. All rights reserved.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };

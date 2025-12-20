@@ -14,6 +14,7 @@ import notificationRoutes from './routes/notifications';
 import orderRoutes from './routes/orders';
 import paymentRoutes from './routes/payments';
 import reviewRoutes from './routes/reviews';
+import statsRoutes from './routes/stats';
 import uploadRoutes from './routes/upload';
 import userRoutes from './routes/users';
 import { connectRedis } from './services/redis';
@@ -93,6 +94,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/stats', statsRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api', apiRoutes);
 
