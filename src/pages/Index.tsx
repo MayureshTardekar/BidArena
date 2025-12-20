@@ -5,13 +5,14 @@ import Header from '@/components/Header';
 import Hero3DScene from '@/components/Hero3DScene';
 import InfoCard from '@/components/InfoCard';
 import SearchBar from '@/components/SearchBar';
+import StatusFilter from '@/components/StatusFilter';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAuctions } from '@/hooks/useAuctions';
 import { useStats } from '@/hooks/useStats';
 import { Activity, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 // Demo auction data for when backend is unavailable
@@ -91,7 +92,8 @@ const DEMO_AUCTIONS = [
 ];
 
 const Index = () => {
-  const { auctions, loading, error } = useAuctions();
+  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'ENDED'>('ACTIVE');
+  const { auctions, loading, error, refetch } = useAuctions(statusFilter);
   const { data: stats } = useStats();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -99,6 +101,11 @@ const Index = () => {
   // Search and filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+
+  // Refetch when status filter changes
+  useEffect(() => {
+    refetch();
+  }, [statusFilter]);
 
   // Use demo data when backend is unavailable
   const isUsingDemoData = error || (!loading && auctions.length === 0);
@@ -196,15 +203,25 @@ const Index = () => {
         {/* Auctions Section */}
         <section className="py-8">
           <div className="container mx-auto px-6">
-            {/* Search and Filters */}
-            <div className="max-w-4xl mx-auto mb-8 space-y-6">
-              <SearchBar 
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Search by title or description..."
-              />
-              
-              <div className="flex items-center justify-between gap-4">
+            {/* Search and Filters - Single Row Layout */}
+            <div className="max-w-6xl mx-auto mb-8">
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4">
+                {/* Search Bar - Takes remaining space */}
+                <div className="flex-1">
+                  <SearchBar 
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Search by title or description..."
+                  />
+                </div>
+                
+                {/* Status Toggle (Live/Expired) */}
+                <StatusFilter 
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                />
+                
+                {/* Category Dropdown */}
                 <CategoryFilter 
                   selected={selectedCategory}
                   onChange={setSelectedCategory}
@@ -375,15 +392,25 @@ const Index = () => {
             </p>
           </div>
 
-          {/* Search and Filters */}
-          <div className="max-w-4xl mx-auto mb-8 space-y-6">
-            <SearchBar 
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search by title or description..."
-            />
-            
-            <div className="flex items-center justify-between gap-4">
+          {/* Search and Filters - Single Row Layout */}
+          <div className="max-w-6xl mx-auto mb-8">
+            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4">
+              {/* Search Bar - Takes remaining space */}
+              <div className="flex-1">
+                <SearchBar 
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="Search by title or description..."
+                />
+              </div>
+              
+              {/* Status Toggle (Live/Expired) */}
+              <StatusFilter 
+                value={statusFilter}
+                onChange={setStatusFilter}
+              />
+              
+              {/* Category Dropdown */}
               <CategoryFilter 
                 selected={selectedCategory}
                 onChange={setSelectedCategory}
