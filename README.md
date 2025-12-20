@@ -168,6 +168,4 @@ MIT License - See [LICENSE](./LICENSE) for details.
 
 ---
 
-<p align="center">
-  Built with ❤️ for Web Technologies Course
-</p>
+
