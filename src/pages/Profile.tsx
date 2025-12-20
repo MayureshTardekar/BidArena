@@ -1,22 +1,35 @@
 import Header from '@/components/Header';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchMyBids, fetchWonAuctions, fetchMyAuctions } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  User, 
-  Trophy, 
-  Gavel, 
-  Settings, 
-  Clock, 
-  TrendingUp,
-  Package,
-  CheckCircle,
-  XCircle
+import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken } from '@/lib/api';
+import {
+    CheckCircle,
+    Clock,
+    Gavel,
+    LogOut,
+    Moon,
+    Package,
+    Settings,
+    Sun,
+    Trash2,
+    Trophy,
+    User,
+    XCircle
 } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -44,12 +57,18 @@ interface WonAuction {
 const Profile = () => {
   const { user, logout } = useAuth();
   const { toast } = useToast();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [bids, setBids] = useState<BidHistory[]>([]);
   const [wonAuctions, setWonAuctions] = useState<WonAuction[]>([]);
   const [myAuctions, setMyAuctions] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState('bids');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     loadProfileData();
@@ -91,6 +110,37 @@ const Profile = () => {
       hour: '2-digit',
       minute: '2-digit'
     });
+  };
+
+  const [deletePassword, setDeletePassword] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) {
+      toast({ title: 'Please enter your password', variant: 'destructive' });
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      await deleteAccount(deletePassword);
+      toast({ title: 'Account deleted successfully' });
+      removeToken();
+      logout(); // Clean up context
+      navigate('/');
+      window.location.reload(); 
+    } catch (error: any) {
+      toast({ 
+        title: 'Failed to delete account', 
+        description: error.message,
+        variant: 'destructive' 
+      });
+    } finally {
+      setIsDeleting(false);
+      setDeletePassword('');
+      setShowDeleteDialog(false);
+    }
   };
 
   // Stats
@@ -331,9 +381,32 @@ const Profile = () => {
                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                   <Settings className="w-5 h-5" />
                   Preferences
-                  <span className="text-[10px] font-normal text-muted-foreground bg-muted px-1.5 py-0.5 rounded">beta</span>
                 </h3>
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Theme</p>
+                      <p className="text-sm text-muted-foreground">Switch between light and dark mode</p>
+                    </div>
+                    {mounted && (
+                      <div className="flex gap-2">
+                        <Button 
+                          variant={theme === 'light' ? 'default' : 'outline'} 
+                          size="sm"
+                          onClick={() => setTheme('light')}
+                        >
+                          <Sun className="w-4 h-4 mr-1" /> Light
+                        </Button>
+                        <Button 
+                          variant={theme === 'dark' ? 'default' : 'outline'} 
+                          size="sm"
+                          onClick={() => setTheme('dark')}
+                        >
+                          <Moon className="w-4 h-4 mr-1" /> Dark
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Email Notifications</p>
@@ -352,10 +425,85 @@ const Profile = () => {
               </div>
 
               <div className="border-t border-border pt-6">
-                <h3 className="text-lg font-semibold mb-4 text-destructive">Danger Zone</h3>
-                <Button variant="destructive" onClick={handleLogout}>
-                  Sign Out of Account
-                </Button>
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <User className="w-5 h-5" />
+                  Account
+                </h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Sign Out</p>
+                      <p className="text-sm text-muted-foreground">Log out from this device</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={handleLogout}>
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Sign Out
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-border pt-6">
+                <h3 className="text-lg font-semibold mb-4 text-destructive flex items-center gap-2">
+                  <Trash2 className="w-5 h-5" />
+                  Danger Zone
+                </h3>
+                
+                <div className="flex items-center justify-between p-4 border border-destructive/20 bg-destructive/5 rounded-lg">
+                  <div>
+                    <h4 className="font-medium text-destructive">Delete Account</h4>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Permanently delete your account and all data. This cannot be undone.
+                    </p>
+                  </div>
+                  
+                  <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                    <DialogTrigger asChild>
+                      <Button variant="destructive">
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Delete Account
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Are you absolutely sure?</DialogTitle>
+                        <DialogDescription>
+                          This will permanently delete your account and remove:
+                          <ul className="list-disc list-inside mt-2 mb-4 space-y-1">
+                            <li>Your profile and settings</li>
+                            <li>All your bid history</li>
+                            <li>Your watchlist</li>
+                            <li>All notifications</li>
+                            <li>Active auctions will be cancelled</li>
+                          </ul>
+                        </DialogDescription>
+                      </DialogHeader>
+                      
+                      <div className="space-y-4 py-4">
+                        <Label>Enter your password to confirm:</Label>
+                        <Input 
+                          type="password"
+                          value={deletePassword}
+                          onChange={(e) => setDeletePassword(e.target.value)}
+                          placeholder="Your password"
+                        />
+                      </div>
+                      
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+                          Cancel
+                        </Button>
+                        <Button 
+                          variant="destructive" 
+                          onClick={handleDeleteAccount}
+                          disabled={isDeleting || !deletePassword}
+                        >
+                          {isDeleting ? 'Deleting...' : 'Delete My Account'}
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </div>
               </div>
             </div>
           </TabsContent>

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { fetchBids } from '@/lib/api';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Trophy, Clock, User } from 'lucide-react';
+import { Trophy, Clock, User, TrendingUp } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface Bid {
   id: string;
@@ -80,6 +81,13 @@ const BidHistory = ({ auctionId, currentBid, refreshTrigger }: BidHistoryProps) 
     return 'U';
   };
 
+  // Transform bids for chart (oldest to newest)
+  const chartData = [...bids].reverse().map((bid, index) => ({
+    time: index + 1,
+    amount: parseFloat(bid.amount),
+    bidder: bid.bidder?.username || 'Anonymous'
+  }));
+
   if (loading) {
     return (
       <div className="bg-card/50 border border-border rounded-xl p-6">
@@ -111,54 +119,100 @@ const BidHistory = ({ auctionId, currentBid, refreshTrigger }: BidHistoryProps) 
           <p className="text-sm text-muted-foreground/70">Be the first to bid!</p>
         </div>
       ) : (
-        <ScrollArea className="h-[300px] pr-4">
-          <div className="space-y-3">
-            {bids.map((bid, index) => {
-              const isHighest = index === 0;
-              const isWinning = bid.amount === currentBid;
-              
-              return (
-                <div 
-                  key={bid.id}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-                    isHighest 
-                      ? 'bg-primary/10 border border-primary/30' 
-                      : 'bg-muted/30 hover:bg-muted/50'
-                  }`}
-                >
-                  <Avatar className="h-10 w-10">
-                    <AvatarFallback className={isHighest ? 'bg-primary text-primary-foreground' : 'bg-muted'}>
-                      {getInitials(bid.bidder)}
-                    </AvatarFallback>
-                  </Avatar>
-                  
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium truncate">
-                        {bid.bidder?.username || bid.bidder?.name || 'Anonymous'}
-                      </span>
+        <>
+          {/* Bid Price Chart */}
+          {bids.length > 1 && (
+            <div className="mb-6">
+              <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
+                <TrendingUp className="w-4 h-4" />
+                Price Progression
+              </div>
+              <div className="h-[150px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chartData}>
+                    <defs>
+                      <linearGradient id="colorBid" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="time" hide />
+                    <YAxis hide domain={['dataMin - 100', 'dataMax + 100']} />
+                    <Tooltip 
+                      content={({ active, payload }) => {
+                        if (active && payload?.length) {
+                          return (
+                            <div className="bg-card border border-border rounded-lg px-3 py-2 shadow-lg">
+                              <p className="font-bold text-primary">${payload[0].value?.toLocaleString()}</p>
+                              <p className="text-xs text-muted-foreground">{payload[0].payload.bidder}</p>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="amount" 
+                      stroke="hsl(var(--primary))" 
+                      fill="url(#colorBid)" 
+                      strokeWidth={2}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {/* Bid List */}
+          <ScrollArea className="h-[250px] pr-4">
+            <div className="space-y-3">
+              {bids.map((bid, index) => {
+                const isHighest = index === 0;
+                
+                return (
+                  <div 
+                    key={bid.id}
+                    className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
+                      isHighest 
+                        ? 'bg-primary/10 border border-primary/30' 
+                        : 'bg-muted/30 hover:bg-muted/50'
+                    }`}
+                  >
+                    <Avatar className="h-10 w-10">
+                      <AvatarFallback className={isHighest ? 'bg-primary text-primary-foreground' : 'bg-muted'}>
+                        {getInitials(bid.bidder)}
+                      </AvatarFallback>
+                    </Avatar>
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium truncate">
+                          {bid.bidder?.username || bid.bidder?.name || 'Anonymous'}
+                        </span>
+                        {isHighest && (
+                          <Trophy className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {formatTime(bid.timestamp)}
+                      </p>
+                    </div>
+                    
+                    <div className="text-right">
+                      <p className={`font-bold ${isHighest ? 'text-primary text-lg' : ''}`}>
+                        ${bid.amount}
+                      </p>
                       {isHighest && (
-                        <Trophy className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+                        <span className="text-xs text-primary">Highest</span>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {formatTime(bid.timestamp)}
-                    </p>
                   </div>
-                  
-                  <div className="text-right">
-                    <p className={`font-bold ${isHighest ? 'text-primary text-lg' : ''}`}>
-                      ${bid.amount}
-                    </p>
-                    {isHighest && (
-                      <span className="text-xs text-primary">Highest</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </ScrollArea>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        </>
       )}
     </div>
   );

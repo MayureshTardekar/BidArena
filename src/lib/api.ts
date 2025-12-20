@@ -324,7 +324,7 @@ export async function removeFromWatchlist(auctionId: string) {
  * Check if auction is in watchlist
  */
 export async function checkWatchlist(auctionId: string) {
-  const res = await fetch(`${API_URL}/users/me/watchlist/check/${auctionId}`, {
+  const res = await fetch(`${API_URL} /users/me / watchlist / ${auctionId} `, {
     headers: { ...authHeaders() }
   });
   if (!res.ok) {
@@ -607,4 +607,19 @@ export async function uploadImage(file: File) {
   }
   const data = await res.json();
   return data.imageUrl;
+}
+
+/**
+ * Claim daily funds (₹20,000)
+ */
+export async function claimDailyFunds() {
+  const res = await fetch(`${API_URL}/users/claim`, {
+    method: 'POST',
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to claim daily funds');
+  }
+  return res.json();
 }

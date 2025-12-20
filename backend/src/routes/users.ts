@@ -440,5 +440,57 @@ router.post('/claim', authenticate, asyncHandler(async (req: Request, res: Respo
     }
 }));
 
+/**
+ * DELETE /api/users/me
+ * Delete user's account and all associated data
+ * Requires password confirmation for security
+ */
+router.delete('/me', authenticate, asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user?.userId;
+    const { password } = req.body;
+
+    if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    // Get user and verify password
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+    }
+
+    // Verify password for security
+    const bcrypt = require('bcryptjs');
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+        return res.status(401).json({ error: 'Invalid password' });
+    }
+
+    // Delete in correct order (due to relations)
+    // 1. Delete notifications
+    await prisma.notification.deleteMany({ where: { userId } });
+
+    // 2. Delete watchlist items
+    await prisma.watchlist.deleteMany({ where: { userId } });
+
+    // 3. Delete reviews given by user
+    await prisma.review.deleteMany({ where: { reviewerId: userId } });
+
+    // 4. Delete user's bids
+    await prisma.bid.deleteMany({ where: { bidderId: userId } });
+
+    // 5. Handle auctions - set creatorId to null or delete if no bids
+    // For safety, we'll cancel active auctions without bids
+    await prisma.auction.updateMany({
+        where: { creatorId: userId, status: 'ACTIVE' },
+        data: { status: 'CANCELLED' }
+    });
+
+    // 6. Finally delete the user
+    await prisma.user.delete({ where: { id: userId } });
+
+    res.json({ message: 'Account deleted successfully' });
+}));
+
 export default router;
 
