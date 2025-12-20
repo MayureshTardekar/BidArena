@@ -623,3 +623,22 @@ export async function claimDailyFunds() {
   }
   return res.json();
 }
+
+/**
+ * Delete user's account (requires password confirmation)
+ */
+export async function deleteAccount(password: string) {
+  const res = await fetch(`${API_URL}/users/me`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({ password })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to delete account');
+  }
+  return res.json();
+}

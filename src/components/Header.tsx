@@ -63,12 +63,6 @@ const Header = () => {
           <div className="hidden md:flex items-center space-x-8">
             <a href="#features" className="text-foreground/80 hover:text-primary transition-colors">Features</a>
             <a href="#how-it-works" className="text-foreground/80 hover:text-primary transition-colors">How It Works</a>
-            <button 
-              onClick={() => navigate('/')}
-              className="text-foreground/80 hover:text-primary transition-colors"
-            >
-              Browse Auctions
-            </button>
           </div>
         )}
         
@@ -138,21 +132,12 @@ const Header = () => {
               </DropdownMenu>
             </>
           ) : (
-            <>
-              <Button 
-                variant="ghost" 
-                className="text-foreground hover:text-primary"
-                onClick={() => navigate('/auth')}
-              >
-                Sign In
-              </Button>
-              <Button 
-                className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"
-                onClick={() => navigate('/auth')}
-              >
-                Login
-              </Button>
-            </>
+            <Button 
+              className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"
+              onClick={() => navigate('/auth')}
+            >
+              Sign In / Register
+            </Button>
           )}
         </div>
       </nav>
