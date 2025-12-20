@@ -8,16 +8,39 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { User, LogOut, Plus, Package, ShoppingBag, Heart } from 'lucide-react';
+import { User, LogOut, Plus, Package, ShoppingBag, Heart, Wallet, Gift } from 'lucide-react';
 import NotificationBell from './NotificationBell';
+import { claimDailyFunds } from '@/lib/api';
+import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
 
 const Header = () => {
   const { user, isAuthenticated, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [claiming, setClaiming] = useState(false);
 
   const handleLogout = () => {
     logout();
     navigate('/');
+  };
+
+  const handleClaim = async () => {
+    setClaiming(true);
+    try {
+      await claimDailyFunds();
+      toast({ title: '₹20,000 claimed!', description: 'Your daily funds have been added.' });
+      // Reload to update balance
+      window.location.reload();
+    } catch (error: any) {
+      toast({ 
+        title: 'Claim failed', 
+        description: error.message || 'Already claimed today',
+        variant: 'destructive' 
+      });
+    } finally {
+      setClaiming(false);
+    }
   };
 
   // Show authenticated UI when user is logged in
@@ -52,6 +75,22 @@ const Header = () => {
         <div className="flex items-center space-x-4">
           {showAuthenticated ? (
             <>
+              {/* Balance Display */}
+              <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-lg border border-border">
+                <Wallet className="w-4 h-4 text-primary" />
+                <span className="font-semibold text-sm">₹{user?.balance?.toLocaleString() || '0'}</span>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-6 px-2 text-xs text-primary hover:bg-primary/10"
+                  onClick={handleClaim}
+                  disabled={claiming}
+                >
+                  <Gift className="w-3 h-3 mr-1" />
+                  {claiming ? '...' : 'Claim'}
+                </Button>
+              </div>
+
               <Button 
                 onClick={() => navigate('/create-auction')}
                 className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"

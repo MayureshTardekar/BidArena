@@ -43,7 +43,7 @@ const LoginPromptDialog = ({ open, onOpenChange, action = 'bid' }: LoginPromptDi
             Join <span className="text-gradient-primary">BidArena</span> to {action}
           </DialogTitle>
           <DialogDescription className="text-center text-muted-foreground">
-            Create a free account to start bidding and winning!
+            Create an account to start bidding and winning!
           </DialogDescription>
         </DialogHeader>
 
@@ -69,7 +69,7 @@ const LoginPromptDialog = ({ open, onOpenChange, action = 'bid' }: LoginPromptDi
               onClick={handleSignUp}
               className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold py-6"
             >
-              Create Free Account
+              Create Account
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
             <Button 
