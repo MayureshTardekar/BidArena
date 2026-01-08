@@ -822,7 +822,8 @@ router.get('/auctions/:id/live', validateObjectId('id'), asyncHandler(async (req
                                 id: true,
                                 username: true,
                                 name: true,
-                                avatar: true
+                                avatar: true,
+                                isAnonymous: true
                             }
                         }
                     }
@@ -878,7 +879,8 @@ router.get('/auctions/:id/bids', validateObjectId('id'), asyncHandler(async (req
                         username: true,
                         name: true,
                         avatar: true,
-                        reputation: true
+                        reputation: true,
+                        isAnonymous: true
                     }
                 }
             },
@@ -902,7 +904,8 @@ router.get('/auctions/:id/bids', validateObjectId('id'), asyncHandler(async (req
                 username: b.bidder.username,
                 name: b.bidder.name,
                 avatar: b.bidder.avatar,
-                reputation: b.bidder.reputation
+                reputation: b.bidder.reputation,
+                isAnonymous: b.bidder.isAnonymous
             },
             timestamp: b.timestamp
         }));

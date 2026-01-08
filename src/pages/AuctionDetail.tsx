@@ -69,7 +69,7 @@ const AuctionDetail = () => {
       if (liveData?.latestBid) {
         toast({
           title: '🔥 New Bid!',
-          description: `${liveData.latestBid.bidder?.username || 'Someone'} bid $${liveData.latestBid.amount}`,
+          description: `${liveData.latestBid.bidder?.isAnonymous ? 'Anonymous Bidder' : (liveData.latestBid.bidder?.username || 'Someone')} bid $${liveData.latestBid.amount}`,
         });
         
         // Process auto-bid if active and not our own bid

@@ -15,6 +15,7 @@ interface Bid {
     name?: string;
     email?: string;
     avatar?: string;
+    isAnonymous?: boolean;
   };
 }
 
@@ -72,6 +73,7 @@ const BidHistory = ({ auctionId, currentBid, refreshTrigger }: BidHistoryProps) 
   };
 
   const getInitials = (bidder: Bid['bidder']) => {
+    if (bidder.isAnonymous) return '?';
     if (bidder.name) {
       return bidder.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
     }
@@ -85,7 +87,7 @@ const BidHistory = ({ auctionId, currentBid, refreshTrigger }: BidHistoryProps) 
   const chartData = [...bids].reverse().map((bid, index) => ({
     time: index + 1,
     amount: parseFloat(bid.amount),
-    bidder: bid.bidder?.username || 'Anonymous'
+    bidder: bid.bidder?.isAnonymous ? 'Anonymous Bidder' : (bid.bidder?.username || 'Anonymous')
   }));
 
   if (loading) {
@@ -188,7 +190,7 @@ const BidHistory = ({ auctionId, currentBid, refreshTrigger }: BidHistoryProps) 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-medium truncate">
-                          {bid.bidder?.username || bid.bidder?.name || 'Anonymous'}
+                          {bid.bidder?.isAnonymous ? 'Anonymous Bidder' : (bid.bidder?.username || bid.bidder?.name || 'Anonymous')}
                         </span>
                         {isHighest && (
                           <Trophy className="w-4 h-4 text-yellow-500 flex-shrink-0" />

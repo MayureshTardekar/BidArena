@@ -6,6 +6,7 @@ interface User {
   email: string;
   username: string;
   balance?: number;
+  isAnonymous?: boolean;
 }
 
 interface AuthContextType {

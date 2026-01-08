@@ -642,3 +642,22 @@ export async function deleteAccount(password: string) {
   }
   return res.json();
 }
+
+/**
+ * Update user settings (anonymous mode, etc.)
+ */
+export async function updateUserSettings(settings: { isAnonymous?: boolean }) {
+  const res = await fetch(`${API_URL}/users/me/settings`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify(settings)
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to update settings');
+  }
+  return res.json();
+}

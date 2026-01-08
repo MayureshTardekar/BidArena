@@ -16,6 +16,7 @@ interface LiveAuctionData {
       id: string;
       username: string;
       name: string;
+      isAnonymous?: boolean;
     };
     timestamp: string;
   } | null;

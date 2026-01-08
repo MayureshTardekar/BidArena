@@ -28,10 +28,11 @@ model User {
   country String?
 
   // User status and permissions
-  reputation Int       @default(0) // User reputation score
-  isAdmin    Boolean   @default(false) // Admin access flag
-  isVerified Boolean   @default(false) // Email verification status
-  verifiedAt DateTime? // Timestamp when user was verified
+  reputation  Int       @default(0) // User reputation score
+  isAdmin     Boolean   @default(false) // Admin access flag
+  isVerified  Boolean   @default(false) // Email verification status
+  verifiedAt  DateTime? // Timestamp when user was verified
+  isAnonymous Boolean   @default(false) // Hide identity when bidding (Beta)
 
   // Email verification and password reset
   emailVerificationToken   String? // Token for email verification
