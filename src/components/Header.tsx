@@ -29,7 +29,7 @@ const Header = () => {
     setClaiming(true);
     try {
       await claimDailyFunds();
-      toast({ title: '₹20,000 claimed!', description: 'Your daily funds have been added.' });
+      toast({ title: '$10 claimed!', description: 'Your daily funds have been added to your wallet.' });
       // Reload to update balance
       window.location.reload();
     } catch (error: any) {
@@ -72,7 +72,7 @@ const Header = () => {
               {/* Balance Display */}
               <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-lg border border-border">
                 <Wallet className="w-4 h-4 text-primary" />
-                <span className="font-semibold text-sm">₹{user?.balance?.toLocaleString() || '0'}</span>
+                <span className="font-semibold text-sm">${user?.balance?.toLocaleString() || '0'}</span>
                 <Button 
                   size="sm" 
                   variant="ghost" 
