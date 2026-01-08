@@ -14,10 +14,11 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken } from '@/lib/api';
+import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken, updateUserSettings } from '@/lib/api';
 import {
     CheckCircle,
     Clock,
+    EyeOff,
     Gavel,
     LogOut,
     Moon,
@@ -29,6 +30,7 @@ import {
     User,
     XCircle
 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -115,6 +117,26 @@ const Profile = () => {
   const [deletePassword, setDeletePassword] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isAnonymous, setIsAnonymous] = useState(user?.isAnonymous || false);
+
+  const handleAnonymousToggle = async (checked: boolean) => {
+    try {
+      await updateUserSettings({ isAnonymous: checked });
+      setIsAnonymous(checked);
+      toast({
+        title: checked ? '🎭 Anonymous Mode Enabled' : '👤 Anonymous Mode Disabled',
+        description: checked 
+          ? 'Your bids will now appear as "Anonymous Bidder"' 
+          : 'Your username will be visible when bidding',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Failed to update setting',
+        description: error.message || 'Please try again',
+        variant: 'destructive'
+      });
+    }
+  };
 
   const handleDeleteAccount = async () => {
     if (!deletePassword) {
@@ -420,6 +442,26 @@ const Profile = () => {
                       <p className="text-sm text-muted-foreground">Get notified when watched auctions update</p>
                     </div>
                     <Button variant="outline" size="sm" disabled>Configure</Button>
+                  </div>
+
+                  {/* Anonymous Bidding Toggle - Beta */}
+                  <div className="flex items-center justify-between pt-4 border-t border-border/50">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <EyeOff className="w-4 h-4 text-muted-foreground" />
+                        <p className="font-medium">Anonymous Bidding</p>
+                        <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded font-medium">
+                          BETA
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Hide your identity when placing bids. Others will see "Anonymous Bidder"
+                      </p>
+                    </div>
+                    <Switch
+                      checked={isAnonymous}
+                      onCheckedChange={handleAnonymousToggle}
+                    />
                   </div>
                 </div>
               </div>

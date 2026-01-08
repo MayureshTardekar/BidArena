@@ -492,5 +492,32 @@ router.delete('/me', authenticate, asyncHandler(async (req: Request, res: Respon
     res.json({ message: 'Account deleted successfully' });
 }));
 
+/**
+ * PUT /api/users/me/settings
+ * Update user settings (anonymous mode, etc.)
+ * Protected route - requires authentication
+ */
+router.put('/me/settings', authenticate, asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.user?.userId;
+    const { isAnonymous } = req.body;
+
+    if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const updatedUser = await prisma.user.update({
+        where: { id: userId },
+        data: { 
+            isAnonymous: isAnonymous !== undefined ? isAnonymous : undefined 
+        },
+        select: { 
+            id: true, 
+            isAnonymous: true 
+        }
+    });
+
+    res.json({ success: true, user: updatedUser });
+}));
+
 export default router;
 
