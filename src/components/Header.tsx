@@ -34,9 +34,8 @@ const Header = () => {
       window.location.reload();
     } catch (error: any) {
       toast({ 
-        title: 'Claim failed', 
-        description: error.message || 'Already claimed today',
-        variant: 'destructive' 
+        title: '🎁 Already Claimed Today!', 
+        description: "You've grabbed your daily $10. Come back tomorrow for more!",
       });
     } finally {
       setClaiming(false);
