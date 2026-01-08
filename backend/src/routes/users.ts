@@ -410,8 +410,8 @@ router.post('/claim', authenticate, asyncHandler(async (req: Request, res: Respo
             }
         }
 
-        // Add funds to balance (from env or default 20000)
-        const claimAmount = parseInt(process.env.DAILY_CLAIM_AMOUNT || '20000');
+        // Add funds to balance (from env or default $10)
+        const claimAmount = parseInt(process.env.DAILY_CLAIM_AMOUNT || '10');
         const currentBalance = parseFloat(user.balance || "0");
         const newBalance = currentBalance + claimAmount;
 

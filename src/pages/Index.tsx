@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAuctions } from '@/hooks/useAuctions';
 import { useStats } from '@/hooks/useStats';
-import { Activity, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
+import { Activity, Gift, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -438,6 +438,20 @@ const Index = () => {
             </h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               Start bidding in 3 simple steps
+            </p>
+          </div>
+
+          {/* Demo Notice */}
+          <div className="max-w-2xl mx-auto mb-12 bg-gradient-to-r from-primary/10 to-secondary/10 border border-primary/30 rounded-xl p-6 text-center">
+            <div className="flex items-center justify-center mb-2">
+              <Gift className="w-5 h-5 mr-2 text-primary" />
+              <span className="font-bold text-primary">Demo Platform</span>
+            </div>
+            <p className="text-muted-foreground">
+              <strong className="text-foreground">Note:</strong> This is a demo platform! 
+              Simply <strong className="text-foreground">create an account and log in</strong> to claim 
+              <strong className="text-primary"> $10 daily</strong> for free. 
+              Use it to place bids, create auctions, and explore all features!
             </p>
           </div>
           

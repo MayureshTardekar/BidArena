@@ -610,7 +610,7 @@ export async function uploadImage(file: File) {
 }
 
 /**
- * Claim daily funds (₹20,000)
+ * Claim daily funds ($10)
  */
 export async function claimDailyFunds() {
   const res = await fetch(`${API_URL}/users/claim`, {
