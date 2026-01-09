@@ -164,6 +164,7 @@ const Profile = () => {
       
       // Update user profile with new avatar
       await updateProfile({ avatar: imageUrl });
+      await refreshUser(); // Refresh user data to update header
       
       setAvatar(imageUrl);
       toast({
@@ -189,6 +190,7 @@ const Profile = () => {
     setIsRemovingAvatar(true);
     try {
       await updateProfile({ avatar: '' });
+      await refreshUser(); // Refresh user data to update header
       setAvatar('');
       toast({
         title: '✅ Photo removed',
