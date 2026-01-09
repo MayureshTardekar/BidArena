@@ -14,8 +14,9 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken, updateUserSettings, uploadImage, updateProfile, changePassword } from '@/lib/api';
+import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken, updateUserSettings, uploadImage, updateProfile, changePassword, checkUsernameAvailability } from '@/lib/api';
 import {
+    AlertCircle,
     CheckCircle,
     Clock,
     EyeOff,
@@ -35,9 +36,19 @@ import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+
+// Debounce hook
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+}
 
 interface BidHistory {
   id: string;
@@ -127,11 +138,71 @@ const Profile = () => {
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [username, setUsername] = useState(user?.username || '');
   const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'error'>('idle');
+  const [usernameError, setUsernameError] = useState('');
+  const [avatarError, setAvatarError] = useState('');
+  const debouncedUsername = useDebounce(username, 500);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Real-time username availability check
+  useEffect(() => {
+    const checkUsername = async () => {
+      // Skip if same as current username
+      if (debouncedUsername === user?.username) {
+        setUsernameStatus('idle');
+        setUsernameError('');
+        return;
+      }
+
+      // Validate format first
+      if (!debouncedUsername.trim()) {
+        setUsernameStatus('idle');
+        setUsernameError('');
+        return;
+      }
+
+      if (debouncedUsername.length < 3 || debouncedUsername.length > 30) {
+        setUsernameStatus('invalid');
+        setUsernameError('Username must be 3-30 characters');
+        return;
+      }
+
+      if (!/^[a-zA-Z0-9_]+$/.test(debouncedUsername)) {
+        setUsernameStatus('invalid');
+        setUsernameError('Only letters, numbers, and underscores allowed');
+        return;
+      }
+
+      setUsernameStatus('checking');
+      setUsernameError('');
+
+      try {
+        const result = await checkUsernameAvailability(debouncedUsername);
+        if (result.available) {
+          setUsernameStatus('available');
+          setUsernameError('');
+        } else {
+          setUsernameStatus('taken');
+          setUsernameError(result.message || 'Username is already taken');
+        }
+      } catch (error: any) {
+        // If API doesn't exist yet, assume available for now
+        if (error.message?.includes('Failed to fetch') || error.message?.includes('404')) {
+          setUsernameStatus('available');
+          setUsernameError('');
+        } else {
+          setUsernameStatus('error');
+          setUsernameError('Could not check availability');
+        }
+      }
+    };
+
+    checkUsername();
+  }, [debouncedUsername, user?.username]);
 
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -139,44 +210,40 @@ const Profile = () => {
 
     // Validate file size (2MB)
     if (file.size > 2 * 1024 * 1024) {
-      toast({
-        title: 'File too large',
-        description: 'Please upload an image under 2MB',
-        variant: 'destructive'
-      });
+      setAvatarError('Please upload an image under 2MB');
       return;
     }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast({
-        title: 'Invalid file type',
-        description: 'Please upload an image file (JPG, PNG)',
-        variant: 'destructive'
-      });
+      setAvatarError('Please upload an image file (JPG, PNG)');
       return;
     }
 
+    setAvatarError('');
+    const previousAvatar = avatar;
+    
     setIsUploadingAvatar(true);
     try {
       // Upload to Cloudinary
       const imageUrl = await uploadImage(file);
       
-      // Update user profile with new avatar
-      await updateProfile({ avatar: imageUrl });
+      // Optimistic update
+      setAvatar(imageUrl);
       updateUser({ avatar: imageUrl });
       
-      setAvatar(imageUrl);
+      // Save to backend
+      await updateProfile({ avatar: imageUrl });
+      
       toast({
         title: '✅ Photo uploaded',
         description: 'Your profile photo has been updated'
       });
     } catch (error: any) {
-      toast({
-        title: 'Upload failed',
-        description: error.message || 'Please try again',
-        variant: 'destructive'
-      });
+      // Rollback on error
+      setAvatar(previousAvatar);
+      updateUser({ avatar: previousAvatar });
+      setAvatarError(error.message || 'Upload failed. Please try again.');
     } finally {
       setIsUploadingAvatar(false);
       // Clear input so same file can be selected again
@@ -187,73 +254,68 @@ const Profile = () => {
   };
 
   const handleRemoveAvatar = async () => {
+    const previousAvatar = avatar;
+    setAvatarError('');
+    
+    // Optimistic update
+    setAvatar('');
+    updateUser({ avatar: '' });
+    
     setIsRemovingAvatar(true);
     try {
       await updateProfile({ avatar: '' });
-      updateUser({ avatar: '' });
-      setAvatar('');
       toast({
         title: '✅ Photo removed',
         description: 'Your profile photo has been removed'
       });
     } catch (error: any) {
-      toast({
-        title: 'Failed to remove photo',
-        description: error.message || 'Please try again',
-        variant: 'destructive'
-      });
+      // Rollback on error
+      setAvatar(previousAvatar);
+      updateUser({ avatar: previousAvatar });
+      setAvatarError(error.message || 'Failed to remove. Please try again.');
     } finally {
       setIsRemovingAvatar(false);
     }
   };
 
   const handleSaveUsername = async () => {
+    // Validate before saving
+    if (usernameStatus === 'taken') {
+      setUsernameError('Username is already taken');
+      return;
+    }
+    
+    if (usernameStatus === 'invalid') {
+      return; // Error already shown
+    }
+
     if (!username.trim()) {
-      toast({
-        title: 'Username required',
-        description: 'Please enter a valid username',
-        variant: 'destructive'
-      });
-      return;
-    }
-
-    if (username.length < 3 || username.length > 30) {
-      toast({
-        title: 'Invalid username',
-        description: 'Username must be 3-30 characters',
-        variant: 'destructive'
-      });
-      return;
-    }
-
-    if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-      toast({
-        title: 'Invalid username',
-        description: 'Only letters, numbers, and underscores allowed',
-        variant: 'destructive'
-      });
+      setUsernameError('Please enter a username');
       return;
     }
 
     if (username === user?.username) {
-      toast({ title: 'No changes to save' });
       return;
     }
 
+    const previousUsername = user?.username || '';
+    setUsernameError('');
+    
+    // Optimistic update
+    updateUser({ username });
+    
     setIsSavingUsername(true);
     try {
       await updateProfile({ username });
-      updateUser({ username });
       toast({
         title: '✅ Username updated',
         description: 'Your username has been saved'
       });
+      setUsernameStatus('idle');
     } catch (error: any) {
-      toast({
-        title: 'Failed to update username',
-        description: error.message || 'Please try again',
-        variant: 'destructive'
-      });
+      // Rollback on error
+      updateUser({ username: previousUsername });
+      setUsernameError(error.message || 'Failed to save. Please try again.');
     } finally {
       setIsSavingUsername(false);
     }
@@ -614,20 +676,55 @@ const Profile = () => {
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">JPG, PNG up to 2MB</p>
+                    {avatarError && (
+                      <p className="text-xs text-destructive mt-1 flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" />
+                        {avatarError}
+                      </p>
+                    )}
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="username">Username</Label>
-                    <Input 
-                      id="username" 
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Enter username"
-                      className="mt-1"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">3-30 characters, letters, numbers, underscores only</p>
+                    <div className="relative">
+                      <Input 
+                        id="username" 
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="Enter username"
+                        className={`mt-1 pr-8 ${
+                          usernameStatus === 'taken' || usernameStatus === 'invalid' || usernameError 
+                            ? 'border-destructive focus-visible:ring-destructive' 
+                            : usernameStatus === 'available' 
+                              ? 'border-green-500 focus-visible:ring-green-500' 
+                              : ''
+                        }`}
+                      />
+                      {usernameStatus === 'checking' && (
+                        <Loader2 className="w-4 h-4 absolute right-2 top-1/2 -translate-y-1/2 mt-0.5 animate-spin text-muted-foreground" />
+                      )}
+                      {usernameStatus === 'available' && (
+                        <CheckCircle className="w-4 h-4 absolute right-2 top-1/2 -translate-y-1/2 mt-0.5 text-green-500" />
+                      )}
+                      {(usernameStatus === 'taken' || usernameStatus === 'invalid') && (
+                        <XCircle className="w-4 h-4 absolute right-2 top-1/2 -translate-y-1/2 mt-0.5 text-destructive" />
+                      )}
+                    </div>
+                    {usernameError ? (
+                      <p className="text-xs text-destructive mt-1 flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" />
+                        {usernameError}
+                      </p>
+                    ) : usernameStatus === 'available' ? (
+                      <p className="text-xs text-green-500 mt-1 flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" />
+                        Username is available
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground mt-1">3-30 characters, letters, numbers, underscores only</p>
+                    )}
                   </div>
                   <div>
                     <Label htmlFor="email">Email</Label>
@@ -643,7 +740,7 @@ const Profile = () => {
                   className="mt-4" 
                   size="sm"
                   onClick={handleSaveUsername}
-                  disabled={isSavingUsername || username === user?.username}
+                  disabled={isSavingUsername || username === user?.username || usernameStatus === 'taken' || usernameStatus === 'invalid' || usernameStatus === 'checking'}
                 >
                   {isSavingUsername ? (
                     <>

@@ -682,6 +682,20 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 /**
+ * Check if username is available
+ */
+export async function checkUsernameAvailability(username: string): Promise<{ available: boolean; message?: string }> {
+  const res = await fetch(`${API_URL}/auth/check-username?username=${encodeURIComponent(username)}`, {
+    headers: { ...authHeaders() }
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to check username');
+  }
+  return res.json();
+}
+
+/**
  * Update user profile (avatar, name, username, etc.)
  */
 export async function updateProfile(data: { avatar?: string; name?: string; username?: string }) {
