@@ -17,6 +17,7 @@ interface AuthContextType {
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
+  updateUser: (partial: Partial<User>) => void;
   isAuthenticated: boolean;
 }
 
@@ -89,6 +90,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const updateUser = (partial: Partial<User>) => {
+    setUser((prev) => (prev ? { ...prev, ...partial } : prev));
+  };
+
   return (
     <AuthContext.Provider value={{ 
       user, 
@@ -97,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register, 
       logout,
       refreshUser,
+      updateUser,
       isAuthenticated: !!user 
     }}>
       {children}
