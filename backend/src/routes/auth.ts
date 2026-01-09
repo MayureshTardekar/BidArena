@@ -248,6 +248,7 @@ router.put('/profile', authenticate, validate(updateProfileSchema), asyncHandler
         }
 
         const {
+            username,
             name,
             phone,
             avatar,
@@ -258,10 +259,35 @@ router.put('/profile', authenticate, validate(updateProfileSchema), asyncHandler
             country
         } = req.body;
 
+        // If username is being updated, check for uniqueness
+        if (username !== undefined) {
+            // Validate username format
+            const usernameRegex = /^[a-zA-Z0-9_]+$/;
+            if (!usernameRegex.test(username)) {
+                return res.status(400).json({ error: 'Username can only contain letters, numbers, and underscores' });
+            }
+            if (username.length < 3 || username.length > 30) {
+                return res.status(400).json({ error: 'Username must be 3-30 characters' });
+            }
+
+            // Check if username is taken by another user
+            const existingUser = await prisma.user.findFirst({
+                where: {
+                    username,
+                    NOT: { id: userId }
+                }
+            });
+
+            if (existingUser) {
+                return res.status(400).json({ error: 'Username is already taken' });
+            }
+        }
+
         // Update user profile (only provided fields)
         const updatedUser = await prisma.user.update({
             where: { id: userId },
             data: {
+                ...(username !== undefined && { username }),
                 ...(name !== undefined && { name }),
                 ...(phone !== undefined && { phone }),
                 ...(avatar !== undefined && { avatar }),
