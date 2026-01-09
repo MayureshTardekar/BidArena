@@ -61,7 +61,7 @@ interface WonAuction {
 }
 
 const Profile = () => {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
@@ -164,7 +164,7 @@ const Profile = () => {
       
       // Update user profile with new avatar
       await updateProfile({ avatar: imageUrl });
-      await refreshUser(); // Refresh user data to update header
+      updateUser({ avatar: imageUrl });
       
       setAvatar(imageUrl);
       toast({
@@ -190,7 +190,7 @@ const Profile = () => {
     setIsRemovingAvatar(true);
     try {
       await updateProfile({ avatar: '' });
-      await refreshUser(); // Refresh user data to update header
+      updateUser({ avatar: '' });
       setAvatar('');
       toast({
         title: '✅ Photo removed',
@@ -243,7 +243,7 @@ const Profile = () => {
     setIsSavingUsername(true);
     try {
       await updateProfile({ username });
-      await refreshUser(); // Refresh user data to update header
+      updateUser({ username });
       toast({
         title: '✅ Username updated',
         description: 'Your username has been saved'
