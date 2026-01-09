@@ -65,6 +65,13 @@ export async function getCurrentUser() {
   return data.user || data;
 }
 
+// Reset Info API
+export async function fetchResetInfo() {
+  const res = await fetch(`${API_URL}/users/reset-info`);
+  if (!res.ok) throw new Error('Failed to fetch reset info');
+  return res.json();
+}
+
 // Auctions API
 export async function fetchAuctions(filter?: { status?: string; type?: string }) {
   const params = new URLSearchParams();
