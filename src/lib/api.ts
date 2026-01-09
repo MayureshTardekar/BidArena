@@ -663,6 +663,25 @@ export async function updateUserSettings(settings: { isAnonymous?: boolean }) {
 }
 
 /**
+ * Change user's password
+ */
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const res = await fetch(`${API_URL}/auth/change-password`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify({ currentPassword, newPassword })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to change password');
+  }
+  return res.json();
+}
+
+/**
  * Update user profile (avatar, name, username, etc.)
  */
 export async function updateProfile(data: { avatar?: string; name?: string; username?: string }) {

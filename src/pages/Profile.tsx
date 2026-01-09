@@ -14,12 +14,13 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken, updateUserSettings, uploadImage, updateProfile } from '@/lib/api';
+import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken, updateUserSettings, uploadImage, updateProfile, changePassword } from '@/lib/api';
 import {
     CheckCircle,
     Clock,
     EyeOff,
     Gavel,
+    Key,
     LogOut,
     Moon,
     Package,
@@ -58,7 +59,7 @@ interface WonAuction {
 }
 
 const Profile = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
@@ -124,6 +125,10 @@ const Profile = () => {
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [username, setUsername] = useState(user?.username || '');
   const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -234,6 +239,7 @@ const Profile = () => {
     setIsSavingUsername(true);
     try {
       await updateProfile({ username });
+      await refreshUser(); // Refresh user data to update header
       toast({
         title: '✅ Username updated',
         description: 'Your username has been saved'
@@ -246,6 +252,64 @@ const Profile = () => {
       });
     } finally {
       setIsSavingUsername(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast({
+        title: 'All fields required',
+        description: 'Please fill in all password fields',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      toast({
+        title: 'Password too short',
+        description: 'Password must be at least 8 characters',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      toast({
+        title: 'Weak password',
+        description: 'Password must contain uppercase, lowercase, and a number',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: 'Passwords don\'t match',
+        description: 'New password and confirmation must match',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      toast({
+        title: '✅ Password changed',
+        description: 'Your password has been updated successfully'
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Failed to change password',
+        description: error.message || 'Please check your current password',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -652,6 +716,66 @@ const Profile = () => {
                       onCheckedChange={handleAnonymousToggle}
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Password Change Section */}
+              <div className="border-t border-border pt-6">
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <Key className="w-5 h-5" />
+                  Change Password
+                </h3>
+                <div className="space-y-4 max-w-md">
+                  <div>
+                    <Label htmlFor="currentPassword">Current Password</Label>
+                    <Input
+                      id="currentPassword"
+                      type="password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Enter current password"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="newPassword">New Password</Label>
+                    <Input
+                      id="newPassword"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Enter new password"
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      At least 8 characters with uppercase, lowercase, and a number
+                    </p>
+                  </div>
+                  <div>
+                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Confirm new password"
+                      className="mt-1"
+                    />
+                  </div>
+                  <Button
+                    onClick={handleChangePassword}
+                    disabled={isChangingPassword || !currentPassword || !newPassword || !confirmPassword}
+                    size="sm"
+                  >
+                    {isChangingPassword ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Changing...
+                      </>
+                    ) : (
+                      'Change Password'
+                    )}
+                  </Button>
                 </div>
               </div>
 

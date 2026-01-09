@@ -16,6 +16,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
 }
 
@@ -76,13 +77,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const refreshUser = async () => {
+    try {
+      const userData = await getCurrentUser();
+      const user = userData?.user || userData;
+      if (user && user.id) {
+        setUser(user);
+      }
+    } catch (error) {
+      console.log('Failed to refresh user:', error);
+    }
+  };
+
   return (
     <AuthContext.Provider value={{ 
       user, 
       loading, 
       login, 
       register, 
-      logout, 
+      logout,
+      refreshUser,
       isAuthenticated: !!user 
     }}>
       {children}
