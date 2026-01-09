@@ -661,3 +661,22 @@ export async function updateUserSettings(settings: { isAnonymous?: boolean }) {
   }
   return res.json();
 }
+
+/**
+ * Update user profile (avatar, name, etc.)
+ */
+export async function updateProfile(data: { avatar?: string; name?: string }) {
+  const res = await fetch(`${API_URL}/auth/profile`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders()
+    },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to update profile');
+  }
+  return res.json();
+}

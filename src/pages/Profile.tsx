@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken, updateUserSettings } from '@/lib/api';
+import { deleteAccount, fetchMyAuctions, fetchMyBids, fetchWonAuctions, removeToken, updateUserSettings, uploadImage, updateProfile } from '@/lib/api';
 import {
     CheckCircle,
     Clock,
@@ -32,8 +32,9 @@ import {
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 
 interface BidHistory {
   id: string;
@@ -118,6 +119,61 @@ const Profile = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(user?.isAnonymous || false);
+  const [avatar, setAvatar] = useState(user?.avatar || '');
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size (2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: 'File too large',
+        description: 'Please upload an image under 2MB',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: 'Invalid file type',
+        description: 'Please upload an image file (JPG, PNG)',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      // Upload to Cloudinary
+      const imageUrl = await uploadImage(file);
+      
+      // Update user profile with new avatar
+      await updateProfile({ avatar: imageUrl });
+      
+      setAvatar(imageUrl);
+      toast({
+        title: '✅ Photo uploaded',
+        description: 'Your profile photo has been updated'
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Upload failed',
+        description: error.message || 'Please try again',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsUploadingAvatar(false);
+      // Clear input so same file can be selected again
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const handleAnonymousToggle = async (checked: boolean) => {
     try {
@@ -179,8 +235,12 @@ const Profile = () => {
         {/* Profile Header */}
         <div className="bg-card/50 backdrop-blur-sm border border-border rounded-xl p-8 mb-8">
           <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
-            <div className="w-24 h-24 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center">
-              <User className="w-12 h-12 text-primary-foreground" />
+            <div className="w-24 h-24 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center overflow-hidden">
+              {avatar ? (
+                <img src={avatar} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                <User className="w-12 h-12 text-primary-foreground" />
+              )}
             </div>
             <div className="flex-1">
               <h1 className="text-3xl font-bold mb-1">{user?.username || 'User'}</h1>
@@ -364,12 +424,35 @@ const Profile = () => {
                 
                 {/* Profile Photo */}
                 <div className="flex items-center gap-6 mb-6">
-                  <div className="w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center">
-                    <User className="w-10 h-10 text-primary-foreground" />
+                  <div className="w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center overflow-hidden">
+                    {avatar ? (
+                      <img src={avatar} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-10 h-10 text-primary-foreground" />
+                    )}
                   </div>
                   <div>
-                    <Button variant="outline" size="sm">
-                      Upload Photo
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleAvatarUpload}
+                      accept="image/*"
+                      className="hidden"
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploadingAvatar}
+                    >
+                      {isUploadingAvatar ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        'Upload Photo'
+                      )}
                     </Button>
                     <p className="text-xs text-muted-foreground mt-1">JPG, PNG up to 2MB</p>
                   </div>
