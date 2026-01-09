@@ -7,6 +7,7 @@ interface User {
   username: string;
   balance?: number;
   isAnonymous?: boolean;
+  avatar?: string;
 }
 
 interface AuthContextType {
