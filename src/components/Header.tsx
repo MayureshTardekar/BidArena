@@ -8,17 +8,31 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { User, LogOut, Plus, Package, ShoppingBag, Heart, Wallet, Gift } from 'lucide-react';
+import { User, LogOut, Plus, Package, ShoppingBag, Heart, Wallet, Gift, Clock } from 'lucide-react';
 import NotificationBell from './NotificationBell';
-import { claimDailyFunds } from '@/lib/api';
+import { claimDailyFunds, fetchResetInfo } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 const Header = () => {
   const { user, isAuthenticated, loading, logout } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [claiming, setClaiming] = useState(false);
+  const [resetInfo, setResetInfo] = useState<{ daysUntilReset: number; resetAmount: number } | null>(null);
+
+  // Fetch reset info on mount
+  useEffect(() => {
+    fetchResetInfo()
+      .then(setResetInfo)
+      .catch(() => {}); // Silently fail if backend not available
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -69,20 +83,35 @@ const Header = () => {
           {showAuthenticated ? (
             <>
               {/* Balance Display */}
-              <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-lg border border-border">
-                <Wallet className="w-4 h-4 text-primary" />
-                <span className="font-semibold text-sm">${user?.balance?.toLocaleString() || '0'}</span>
-                <Button 
-                  size="sm" 
-                  variant="ghost" 
-                  className="h-6 px-2 text-xs text-primary hover:bg-primary/10"
-                  onClick={handleClaim}
-                  disabled={claiming}
-                >
-                  <Gift className="w-3 h-3 mr-1" />
-                  {claiming ? '...' : 'Claim'}
-                </Button>
-              </div>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-lg border border-border cursor-help">
+                      <Wallet className="w-4 h-4 text-primary" />
+                      <span className="font-semibold text-sm">${user?.balance?.toLocaleString() || '0'}</span>
+                      {resetInfo && (
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {resetInfo.daysUntilReset}d
+                        </span>
+                      )}
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        className="h-6 px-2 text-xs text-primary hover:bg-primary/10"
+                        onClick={handleClaim}
+                        disabled={claiming}
+                      >
+                        <Gift className="w-3 h-3 mr-1" />
+                        {claiming ? '...' : 'Claim'}
+                      </Button>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Balance resets to ${resetInfo?.resetAmount || 100} in {resetInfo?.daysUntilReset || '?'} days</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
 
               <Button 
                 onClick={() => navigate('/create-auction')}

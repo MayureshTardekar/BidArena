@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import helmet from 'helmet';
 import { initializeAuctionStatusJob, stopAuctionStatusJob } from './jobs/updateAuctionStatus';
+import { initializeWeeklyResetJob, stopWeeklyResetJob, getDaysUntilReset } from './jobs/weeklyBalanceReset';
 import { authenticate } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/logger';
@@ -150,6 +151,13 @@ const startServer = async () => {
       console.warn('⚠️  Auction scheduler initialization failed (non-critical):', error.message || error);
     }
 
+    // Initialize weekly balance reset job
+    try {
+      initializeWeeklyResetJob();
+    } catch (error: any) {
+      console.warn('⚠️  Weekly reset job initialization failed (non-critical):', error.message || error);
+    }
+
     // Start Express
     app.listen(PORT, () => {
       console.log(`\n🚀 Server running on http://localhost:${PORT}`);
@@ -162,6 +170,16 @@ const startServer = async () => {
     process.on('SIGTERM', () => {
       console.log('\n⚠️  SIGTERM received, shutting down gracefully...');
       stopAuctionStatusJob();
+      stopWeeklyResetJob();
+      process.exit(0);
+    });
+
+    process.on('SIGINT', () => {
+      console.log('\n⚠️  SIGINT received, shutting down gracefully...');
+      stopAuctionStatusJob();
+      stopWeeklyResetJob();
+      process.exit(0);
+    });
       process.exit(0);
     });
 

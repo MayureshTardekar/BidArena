@@ -375,8 +375,30 @@ router.get('/me/watchlist/:auctionId', authenticate, asyncHandler(async (req: Re
 }));
 
 /**
+ * GET /api/users/reset-info
+ * Get weekly balance reset information
+ * Public route
+ */
+router.get('/reset-info', asyncHandler(async (req: Request, res: Response) => {
+    const { getDaysUntilReset, getNextResetDate } = await import('../jobs/weeklyBalanceReset');
+    
+    const isEnabled = process.env.WEEKLY_RESET_ENABLED !== 'false';
+    const resetAmount = parseInt(process.env.WEEKLY_RESET_AMOUNT || '100');
+    const resetDay = parseInt(process.env.WEEKLY_RESET_DAY || '0');
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    
+    res.json({
+        enabled: isEnabled,
+        resetAmount,
+        resetDay: days[resetDay],
+        daysUntilReset: getDaysUntilReset(),
+        nextResetDate: getNextResetDate().toISOString()
+    });
+}));
+
+/**
  * POST /api/users/claim
- * Claim daily demo funds (20,000 RS)
+ * Claim daily demo funds ($10)
  * Protected route - requires authentication
  */
 router.post('/claim', authenticate, asyncHandler(async (req: Request, res: Response) => {
@@ -430,7 +452,7 @@ router.post('/claim', authenticate, asyncHandler(async (req: Request, res: Respo
         });
 
         res.json({
-            message: 'Successfully claimed ₹20,000!',
+            message: `Successfully claimed $${claimAmount}!`,
             user: updatedUser
         });
 
