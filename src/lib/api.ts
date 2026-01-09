@@ -663,9 +663,9 @@ export async function updateUserSettings(settings: { isAnonymous?: boolean }) {
 }
 
 /**
- * Update user profile (avatar, name, etc.)
+ * Update user profile (avatar, name, username, etc.)
  */
-export async function updateProfile(data: { avatar?: string; name?: string }) {
+export async function updateProfile(data: { avatar?: string; name?: string; username?: string }) {
   const res = await fetch(`${API_URL}/auth/profile`, {
     method: 'PUT',
     headers: {

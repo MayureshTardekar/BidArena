@@ -121,6 +121,9 @@ const Profile = () => {
   const [isAnonymous, setIsAnonymous] = useState(user?.isAnonymous || false);
   const [avatar, setAvatar] = useState(user?.avatar || '');
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
+  const [username, setUsername] = useState(user?.username || '');
+  const [isSavingUsername, setIsSavingUsername] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -172,6 +175,77 @@ const Profile = () => {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setIsRemovingAvatar(true);
+    try {
+      await updateProfile({ avatar: '' });
+      setAvatar('');
+      toast({
+        title: '✅ Photo removed',
+        description: 'Your profile photo has been removed'
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Failed to remove photo',
+        description: error.message || 'Please try again',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsRemovingAvatar(false);
+    }
+  };
+
+  const handleSaveUsername = async () => {
+    if (!username.trim()) {
+      toast({
+        title: 'Username required',
+        description: 'Please enter a valid username',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (username.length < 3 || username.length > 30) {
+      toast({
+        title: 'Invalid username',
+        description: 'Username must be 3-30 characters',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+      toast({
+        title: 'Invalid username',
+        description: 'Only letters, numbers, and underscores allowed',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (username === user?.username) {
+      toast({ title: 'No changes to save' });
+      return;
+    }
+
+    setIsSavingUsername(true);
+    try {
+      await updateProfile({ username });
+      toast({
+        title: '✅ Username updated',
+        description: 'Your username has been saved'
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Failed to update username',
+        description: error.message || 'Please try again',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsSavingUsername(false);
     }
   };
 
@@ -439,21 +513,38 @@ const Profile = () => {
                       accept="image/*"
                       className="hidden"
                     />
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploadingAvatar}
-                    >
-                      {isUploadingAvatar ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Uploading...
-                        </>
-                      ) : (
-                        'Upload Photo'
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploadingAvatar || isRemovingAvatar}
+                      >
+                        {isUploadingAvatar ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          'Upload Photo'
+                        )}
+                      </Button>
+                      {avatar && (
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={handleRemoveAvatar}
+                          disabled={isRemovingAvatar || isUploadingAvatar}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          {isRemovingAvatar ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            'Remove Photo'
+                          )}
+                        </Button>
                       )}
-                    </Button>
+                    </div>
                     <p className="text-xs text-muted-foreground mt-1">JPG, PNG up to 2MB</p>
                   </div>
                 </div>
@@ -463,9 +554,12 @@ const Profile = () => {
                     <Label htmlFor="username">Username</Label>
                     <Input 
                       id="username" 
-                      defaultValue={user?.username || ''} 
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="Enter username"
                       className="mt-1"
                     />
+                    <p className="text-xs text-muted-foreground mt-1">3-30 characters, letters, numbers, underscores only</p>
                   </div>
                   <div>
                     <Label htmlFor="email">Email</Label>
@@ -477,8 +571,20 @@ const Profile = () => {
                     />
                   </div>
                 </div>
-                <Button className="mt-4" size="sm">
-                  Save Changes
+                <Button 
+                  className="mt-4" 
+                  size="sm"
+                  onClick={handleSaveUsername}
+                  disabled={isSavingUsername || username === user?.username}
+                >
+                  {isSavingUsername ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
                 </Button>
               </div>
 
