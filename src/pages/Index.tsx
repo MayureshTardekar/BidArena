@@ -324,12 +324,12 @@ const Index = () => {
               🏆 Welcome to the Future of Auctions
             </div>
             
-            <h1 className="text-6xl md:text-8xl font-bold leading-tight">
+            <h1 className="text-3xl sm:text-5xl md:text-8xl font-bold leading-tight">
               Win Premium Items in{' '}
               <span className="text-gradient-primary">Real-Time</span>
             </h1>
             
-            <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-base sm:text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
               Experience the thrill of competitive bidding in an immersive environment. 
               Join thousands of bidders competing for exclusive items.
             </p>
@@ -356,9 +356,9 @@ const Index = () => {
         </div>
         
         {/* Floating Info Cards */}
-        <div className="absolute bottom-12 left-0 right-0 z-30">
+        <div className="relative md:absolute md:bottom-12 left-0 right-0 z-30 mt-8 md:mt-0">
           <div className="container mx-auto px-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-6xl mx-auto bg-background/80 backdrop-blur-sm rounded-2xl p-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 max-w-6xl mx-auto bg-background/80 backdrop-blur-sm rounded-2xl p-2 sm:p-4">
               <InfoCard
                 title="Live Auctions"
                 value={String(filteredAuctions.length || 0)}

@@ -66,10 +66,10 @@ const Header = () => {
           className="flex items-center space-x-2 cursor-pointer"
           onClick={() => navigate('/')}
         >
-          <div className="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center glow-primary">
-            <span className="text-2xl font-bold text-primary-foreground">B</span>
+          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center glow-primary">
+            <span className="text-xl sm:text-2xl font-bold text-primary-foreground">B</span>
           </div>
-          <span className="text-2xl font-bold text-gradient-primary">BidArena</span>
+          <span className="text-xl sm:text-2xl font-bold text-gradient-primary">BidArena</span>
         </div>
         
         {!showAuthenticated && (
@@ -169,7 +169,8 @@ const Header = () => {
             </>
           ) : (
             <Button 
-              className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"
+              size="sm"
+              className="text-sm sm:text-base bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary"
               onClick={() => navigate('/auth')}
             >
               Sign In / Register
