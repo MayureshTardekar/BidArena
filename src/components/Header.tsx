@@ -61,15 +61,15 @@ const Header = () => {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-      <nav className="container mx-auto px-6 py-4 flex items-center justify-between">
+      <nav className="container mx-auto px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
         <div 
-          className="flex items-center space-x-2 cursor-pointer"
+          className="flex items-center space-x-1.5 sm:space-x-2 cursor-pointer"
           onClick={() => navigate('/')}
         >
-          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center glow-primary">
-            <span className="text-xl sm:text-2xl font-bold text-primary-foreground">B</span>
+          <div className="w-7 h-7 sm:w-10 sm:h-10 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center glow-primary">
+            <span className="text-lg sm:text-2xl font-bold text-primary-foreground">B</span>
           </div>
-          <span className="text-xl sm:text-2xl font-bold text-gradient-primary">BidArena</span>
+          <span className="text-lg sm:text-2xl font-bold text-gradient-primary">BidArena</span>
         </div>
         
         {!showAuthenticated && (

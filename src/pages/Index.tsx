@@ -308,9 +308,9 @@ const Index = () => {
       <Header />
       
       {/* Hero Section with 3D Scene */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* 3D Background */}
-        <div className="absolute inset-0 z-0">
+      <section className="relative min-h-screen flex flex-col justify-center overflow-hidden">
+        {/* 3D Background - hidden on mobile for performance */}
+        <div className="absolute inset-0 z-0 hidden md:block">
           <Hero3DScene />
         </div>
         
@@ -318,35 +318,35 @@ const Index = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/30 to-background/80 z-10" />
         
         {/* Hero Content */}
-        <div className="relative z-20 container mx-auto px-6 pt-24 pb-12">
-          <div className="max-w-4xl mx-auto text-center space-y-8">
-            <div className="inline-block px-4 py-2 bg-card/50 backdrop-blur-sm border border-primary/30 rounded-full text-sm text-primary font-medium animate-float">
+        <div className="relative z-20 container mx-auto px-4 sm:px-6 pt-20 sm:pt-24 pb-8 sm:pb-12">
+          <div className="max-w-4xl mx-auto text-center space-y-4 sm:space-y-8">
+            <div className="inline-block px-3 py-1.5 sm:px-4 sm:py-2 bg-card/50 backdrop-blur-sm border border-primary/30 rounded-full text-xs sm:text-sm text-primary font-medium animate-float">
               🏆 Welcome to the Future of Auctions
             </div>
             
-            <h1 className="text-3xl sm:text-5xl md:text-8xl font-bold leading-tight">
+            <h1 className="text-2xl sm:text-4xl md:text-6xl lg:text-8xl font-bold leading-tight">
               Win Premium Items in{' '}
               <span className="text-gradient-primary">Real-Time</span>
             </h1>
             
-            <p className="text-base sm:text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-sm sm:text-base md:text-xl lg:text-2xl text-muted-foreground max-w-2xl mx-auto px-2">
               Experience the thrill of competitive bidding in an immersive environment. 
               Join thousands of bidders competing for exclusive items.
             </p>
             
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2 sm:pt-4">
               <Button 
                 size="lg" 
-                className="bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-lg px-8 py-6 glow-primary hover:opacity-90 transition-opacity"
+                className="w-full sm:w-auto bg-gradient-to-r from-primary to-secondary text-primary-foreground font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 glow-primary hover:opacity-90 transition-opacity"
                 onClick={() => navigate('/auth')}
               >
-                <Zap className="mr-2 h-5 w-5" />
+                <Zap className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                 Start Bidding Now
               </Button>
               <Button 
                 size="lg" 
                 variant="outline"
-                className="border-secondary text-secondary font-semibold text-lg px-8 py-6 hover:bg-secondary/10"
+                className="w-full sm:w-auto border-secondary text-secondary font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 hover:bg-secondary/10"
                 onClick={() => document.getElementById('live-auctions')?.scrollIntoView({ behavior: 'smooth' })}
               >
                 Explore Auctions
@@ -355,32 +355,32 @@ const Index = () => {
           </div>
         </div>
         
-        {/* Floating Info Cards */}
-        <div className="relative md:absolute md:bottom-12 left-0 right-0 z-30 mt-8 md:mt-0">
-          <div className="container mx-auto px-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 max-w-6xl mx-auto bg-background/80 backdrop-blur-sm rounded-2xl p-2 sm:p-4">
+        {/* Info Cards - Flow in document on mobile, absolute on desktop */}
+        <div className="relative z-30 mt-4 md:absolute md:bottom-12 md:left-0 md:right-0 md:mt-0">
+          <div className="container mx-auto px-3 sm:px-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4 max-w-6xl mx-auto bg-background/80 backdrop-blur-sm rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4">
               <InfoCard
                 title="Live Auctions"
                 value={String(filteredAuctions.length || 0)}
-                icon={<Activity className="w-6 h-6" />}
+                icon={<Activity className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />}
                 delay={0}
               />
               <InfoCard
                 title="Total Value"
                 value={stats?.totalValue || '$0'}
-                icon={<TrendingUp className="w-6 h-6" />}
+                icon={<TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />}
                 delay={0.2}
               />
               <InfoCard
                 title="Active Bidders"
                 value={stats?.activeBidders || '0'}
-                icon={<Users className="w-6 h-6" />}
+                icon={<Users className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />}
                 delay={0.4}
               />
               <InfoCard
                 title="Win Rate"
                 value={stats?.winRate || '0%'}
-                icon={<Zap className="w-6 h-6" />}
+                icon={<Zap className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />}
                 delay={0.6}
               />
             </div>
