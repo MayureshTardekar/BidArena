@@ -21,8 +21,10 @@ const AuctionCard = ({ auction }: AuctionCardProps) => {
       {/* Image Placeholder */}
       <div className="h-48 bg-muted/50 flex items-center justify-center relative overflow-hidden">
         <img 
-          src={auction.imageUrl || 'https://images.unsplash.com/photo-1579547621113-e4bb2a19bdd6?w=500'} 
+          src={auction.imageUrl || 'https://images.unsplash.com/photo-1579547621113-e4bb2a19bdd6?w=500&auto=format&fit=crop&q=70'} 
           alt={auction.title}
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent z-10" />
