@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+export const API_URL =
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3001/api' : '/api');
 
 // Token management with error handling for restricted contexts
 export const getToken = () => {
@@ -331,7 +332,7 @@ export async function removeFromWatchlist(auctionId: string) {
  * Check if auction is in watchlist
  */
 export async function checkWatchlist(auctionId: string) {
-  const res = await fetch(`${API_URL} /users/me / watchlist / ${auctionId} `, {
+  const res = await fetch(`${API_URL}/users/me/watchlist/${auctionId}`, {
     headers: { ...authHeaders() }
   });
   if (!res.ok) {

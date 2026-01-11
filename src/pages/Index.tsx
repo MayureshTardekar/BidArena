@@ -1,4 +1,5 @@
 import AuctionCard from '@/components/AuctionCard';
+import AuctionCardSkeleton from '@/components/AuctionCardSkeleton';
 import CategoryFilter, { categories } from '@/components/CategoryFilter';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
@@ -10,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAuctions } from '@/hooks/useAuctions';
 import { useStats } from '@/hooks/useStats';
 import { Activity, Gift, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 // Lazy load Hero3DScene for performance
@@ -102,7 +103,7 @@ const DEMO_AUCTIONS = [
 
 const Index = () => {
   const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'ENDED'>('ACTIVE');
-  const { auctions, loading, error, refetch } = useAuctions(statusFilter);
+  const { auctions, loading, error } = useAuctions(statusFilter);
   const { data: stats } = useStats();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -110,11 +111,6 @@ const Index = () => {
   // Search and filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-
-  // Refetch when status filter changes
-  useEffect(() => {
-    refetch();
-  }, [statusFilter]);
 
   // Use demo data when backend is unavailable
   const isUsingDemoData = error || (!loading && auctions.length === 0);
@@ -274,9 +270,12 @@ const Index = () => {
             </div>
 
           {loading ? (
-             <div className="text-center py-20">Loading auctions...</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <AuctionCardSkeleton key={i} />
+              ))}
+            </div>
           ) : (
-            <>
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {Array.isArray(filteredAuctions) && filteredAuctions.map((auction: any) => (
                   <AuctionCard key={auction.id} auction={auction} />
@@ -414,9 +413,12 @@ const Index = () => {
 
 
           {loading ? (
-             <div className="text-center py-20">Loading auctions...</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <AuctionCardSkeleton key={i} />
+              ))}
+            </div>
           ) : (
-            <>
 
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
