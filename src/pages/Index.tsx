@@ -2,7 +2,6 @@ import AuctionCard from '@/components/AuctionCard';
 import CategoryFilter, { categories } from '@/components/CategoryFilter';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
-import Hero3DScene from '@/components/Hero3DScene';
 import InfoCard from '@/components/InfoCard';
 import SearchBar from '@/components/SearchBar';
 import StatusFilter from '@/components/StatusFilter';
@@ -11,8 +10,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAuctions } from '@/hooks/useAuctions';
 import { useStats } from '@/hooks/useStats';
 import { Activity, Gift, Search, SlidersHorizontal, TrendingUp, Users, Zap } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+// Lazy load Hero3DScene for performance
+const Hero3DScene = lazy(() => import('@/components/Hero3DScene'));
+
+// 3D Scene loading placeholder
+const Hero3DPlaceholder = () => (
+  <div className="w-full h-full bg-gradient-to-br from-background via-card to-background relative overflow-hidden">
+    <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+    <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+  </div>
+);
 
 // Demo auction data for when backend is unavailable
 const DEMO_AUCTIONS = [
@@ -309,9 +319,11 @@ const Index = () => {
       
       {/* Hero Section with 3D Scene */}
       <section className="relative min-h-screen flex flex-col justify-center overflow-hidden">
-        {/* 3D Background - hidden on mobile for performance */}
+        {/* 3D Background - lazy loaded and hidden on mobile for performance */}
         <div className="absolute inset-0 z-0 hidden md:block">
-          <Hero3DScene />
+          <Suspense fallback={<Hero3DPlaceholder />}>
+            <Hero3DScene />
+          </Suspense>
         </div>
         
         {/* Overlay gradient for better text readability */}
